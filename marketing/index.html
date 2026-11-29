@@ -155,9 +155,45 @@
     footer a { color: #555; }
     footer a:hover { color: #888; }
 
+    /* SCREENSHOTS */
+    .screenshots-section {
+      padding: 80px 24px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .screenshots-scroll {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 16px 8px 24px;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .screenshots-scroll::-webkit-scrollbar { display: none; }
+    .screenshot-item {
+      flex: 0 0 auto;
+      scroll-snap-align: center;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid rgba(0,212,180,0.15);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .screenshot-item:hover {
+      transform: translateY(-4px);
+      border-color: rgba(0,212,180,0.4);
+    }
+    .screenshot-item img {
+      display: block;
+      height: 480px;
+      width: auto;
+    }
+
     @media (max-width: 600px) {
       .nav-links { display: none; }
       .vault-card { padding: 32px 24px; }
+      .screenshot-item img { height: 360px; }
     }
   </style>
     <link rel="icon" href="/favicon.ico">
@@ -186,6 +222,23 @@
         Get it on Google Play
       </a>
       <a href="#features" class="btn-secondary">See features ↓</a>
+    </div>
+  </section>
+
+  <!-- SCREENSHOTS -->
+  <section class="screenshots-section">
+    <div class="section-label" style="margin-bottom:12px;">See it in action</div>
+    <div class="section-title" style="margin-bottom:8px;">Built for real chess players.</div>
+    <div class="screenshots-scroll">
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/AppLobbyScreen.png" alt="App lobby" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/GameplayScreenshot.png" alt="Gameplay" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/AICoachScreenshot.png" alt="AI Coach" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/AIDifficultiesScreenshot.png" alt="AI Difficulty levels" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/LearningPathScreenshot.png" alt="Learning path" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/LibraryScreenshot.png" alt="Openings library" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/ProfileScreenshot.png" alt="Profile & XP" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/MastersvaultScreenshot.png" alt="Master's Vault" /></div>
+      <div class="screenshot-item"><img src="/Store Listing Screenshots/GameTitleScreenshot.png" alt="Game title screen" /></div>
     </div>
   </section>
 
