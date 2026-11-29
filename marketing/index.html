@@ -159,21 +159,16 @@
     .screenshots-section {
       padding: 80px 24px;
       text-align: center;
-      overflow: hidden;
     }
-    .screenshots-scroll {
-      display: flex;
+    /* Desktop: 3-column grid, images scale to fit */
+    .screenshots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 16px;
-      overflow-x: auto;
-      padding: 16px 8px 24px;
-      scroll-snap-type: x mandatory;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
+      max-width: 900px;
+      margin: 0 auto;
     }
-    .screenshots-scroll::-webkit-scrollbar { display: none; }
     .screenshot-item {
-      flex: 0 0 auto;
-      scroll-snap-align: center;
       border-radius: 20px;
       overflow: hidden;
       border: 1px solid rgba(0,212,180,0.15);
@@ -186,14 +181,41 @@
     }
     .screenshot-item img {
       display: block;
-      height: 480px;
-      width: auto;
+      width: 100%;
+      height: auto;
+    }
+
+    @media (max-width: 900px) {
+      .screenshots-grid {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: 560px;
+      }
     }
 
     @media (max-width: 600px) {
       .nav-links { display: none; }
       .vault-card { padding: 32px 24px; }
-      .screenshot-item img { height: 360px; }
+      /* Mobile: horizontal swipe carousel */
+      .screenshots-grid {
+        display: flex;
+        grid-template-columns: unset;
+        gap: 12px;
+        max-width: none;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding: 8px 4px 16px;
+        margin: 0 -24px;
+        padding-left: 24px;
+        padding-right: 24px;
+      }
+      .screenshots-grid::-webkit-scrollbar { display: none; }
+      .screenshot-item {
+        flex: 0 0 auto;
+        scroll-snap-align: center;
+        width: 220px;
+      }
     }
   </style>
     <link rel="icon" href="/favicon.ico">
@@ -229,7 +251,7 @@
   <section class="screenshots-section">
     <div class="section-label" style="margin-bottom:12px;">See it in action</div>
     <div class="section-title" style="margin-bottom:8px;">Built for real chess players.</div>
-    <div class="screenshots-scroll">
+    <div class="screenshots-grid">
       <div class="screenshot-item"><img src="/Store Listing Screenshots/AppLobbyScreen.png" alt="App lobby" /></div>
       <div class="screenshot-item"><img src="/Store Listing Screenshots/GameplayScreenshot.png" alt="Gameplay" /></div>
       <div class="screenshot-item"><img src="/Store Listing Screenshots/AICoachScreenshot.png" alt="AI Coach" /></div>
