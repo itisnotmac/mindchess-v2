@@ -28,9 +28,12 @@ export async function configureRevenueCat(userId) {
     if (userId) {
       await Purchases.logIn({ appUserID: userId });
     }
-    _configured = true;
-    // Sync entitlement to localStorage so isPremium() works synchronously
+    // Sync entitlement to localStorage so isPremium() works synchronously.
+    // _configured is set AFTER syncPremiumStatus so that if onAuthStateChanged
+    // fires a second time before the sync completes, we don't early-return and
+    // skip the sync — which would cause isPremium() to read stale localStorage.
     await syncPremiumStatus();
+    _configured = true;
   } catch (err) {
     console.warn('[RC] configure error:', err);
   }
