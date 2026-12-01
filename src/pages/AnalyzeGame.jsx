@@ -14,7 +14,9 @@ import PremiumGate from '@/components/PremiumGate';
 import { isPremium } from '@/lib/premium';
 import { useAuth } from '@/lib/AuthContext';
 
-const DEPTH = 3;
+// Depth 1 keeps analysis fast on mobile (Android WebView is single-threaded).
+// Depth 3 caused UI freezes / ANRs on longer games.
+const DEPTH = 1;
 
 const QUALITY = {
   good: { label: 'Good', cls: 'text-[#39FF14] border-[#39FF14]/30 bg-[#39FF14]/10' },
