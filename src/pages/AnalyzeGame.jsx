@@ -90,25 +90,56 @@ export default function AnalyzeGame() {
       setAnalysis({ moves, evalSeries, result, keyMoments, length: verbose.length });
       setViewIndex(verbose.length);
       setPhase('review');
-      fetchNarrative(pgnText, result, sideText, keyMoments);
+      fetchNarrative(pgnText, result, sideText, keyMoments, moves);
     }, 50);
   };
 
-  const fetchNarrative = async (pgnText, result, playerSide, moments) => {
+  const fetchNarrative = async (pgnText, result, playerSide, moments, allMoves) => {
     setNarrativeLoading(true); setNarrative('');
     try {
       const momentList = moments.slice(0, 6).map(m =>
-        `Move ${m.ply} (${m.side}): played ${m.san}, better was ${m.bestSan} (swing ${fmtEval(-m.loss)} for ${m.side}).`).join('\n');
+        `Move ${Math.ceil(m.ply/2)}${m.side==='white'?'.':'…'} ${m.san} (${m.side}, ${m.quality}): better was ${m.bestSan} (swing ${fmtEval(-m.loss)}).`).join('\n');
+
+      // Ask AI for two things in one call: the narrative summary + a one-line
+      // explanation for each key moment. JSON response keeps it one round-trip.
       const prompt = `You are Mind Chess, an elite, warm, encouraging chess coach. Review this game.
 PGN: ${pgnText}
 Result: ${result}
 The student played ${playerSide}.
-Detected key moments:
-${momentList || 'No major mistakes detected — a clean game.'}
+Key moments (mistakes/blunders):
+${momentList || 'None — a clean game.'}
 
-Write a concise coaching summary (markdown, ~180 words). Cover: what the student did well, the 1-2 most important mistakes with the idea behind the better move (use move notation), and one concrete thing to work on next. Be specific and encouraging.`;
+Respond with valid JSON only, no markdown fences:
+{
+  "summary": "<coaching summary in markdown, ~180 words: what student did well, 1-2 key mistakes with idea behind the better move, one thing to work on next — be specific and encouraging>",
+  "explanations": {
+    "<ply number as string>": "<one sentence: why the played move was bad and what the better move achieves — chess-specific, plain English>"
+  }
+}
+Include an explanation entry only for each key moment listed above. Use the ply numbers: ${moments.slice(0,6).map(m=>m.ply).join(', ') || 'none'}.`;
+
       const res = await invokeAI(prompt);
-      setNarrative(typeof res === 'string' ? res : '');
+      let parsed = null;
+      try { parsed = JSON.parse(typeof res === 'string' ? res : ''); } catch (_) {}
+
+      if (parsed?.summary) {
+        setNarrative(parsed.summary);
+        // Attach explanations to the move objects so Key Moments can display them
+        if (parsed.explanations && allMoves) {
+          setAnalysis(prev => {
+            if (!prev) return prev;
+            const updatedMoves = prev.moves.map(m => {
+              const exp = parsed.explanations[String(m.ply)];
+              return exp ? { ...m, explanation: exp } : m;
+            });
+            const updatedKeyMoments = updatedMoves.filter(m => m.quality === 'mistake' || m.quality === 'blunder');
+            return { ...prev, moves: updatedMoves, keyMoments: updatedKeyMoments };
+          });
+        }
+      } else {
+        // Fallback: treat raw response as plain narrative
+        setNarrative(typeof res === 'string' ? res : '');
+      }
     } catch (e) {
       setNarrative('Could not generate the narrative summary, but the move-by-move review below is still yours to study.');
     }
@@ -273,14 +304,29 @@ Write a concise coaching summary (markdown, ~180 words). Cover: what the student
               <div className="space-y-2 max-h-60 overflow-y-auto scrollbar-thin">
                 {a.keyMoments.map((m, i) => {
                   const q = QUALITY[m.quality];
+                  const moveNum = Math.ceil(m.ply / 2);
+                  const isWhite = m.side === 'white';
                   return (
                     <button key={i} onClick={() => setViewIndex(m.ply)}
                       className="w-full text-left text-xs bg-secondary/50 hover:bg-secondary rounded-lg p-2 transition-colors">
-                      <div className="flex items-center justify-between">
-                        <span className="font-mono">Move {m.ply}. {m.side === 'white' ? '' : '…'}{m.san}</span>
-                        <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border ${q.cls}`}>{q.label}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {/* White/Black indicator dot */}
+                          <span className={`w-2 h-2 rounded-full shrink-0 ${isWhite ? 'bg-white border border-border' : 'bg-zinc-800 border border-zinc-500'}`} />
+                          <span className="font-mono truncate">
+                            {moveNum}{isWhite ? '.' : '…'} {m.san}
+                          </span>
+                          <span className="text-muted-foreground shrink-0">({isWhite ? 'White' : 'Black'})</span>
+                        </div>
+                        <span className={`text-[9px] font-bold uppercase px-1.5 py-0.5 rounded border shrink-0 ${q.cls}`}>{q.label}</span>
                       </div>
-                      <div className="text-muted-foreground mt-1">Better: <span className="text-primary font-mono">{m.bestSan}</span> · swing {fmtEval(-m.loss)}</div>
+                      <div className="text-muted-foreground mt-1">
+                        Better: <span className="text-primary font-mono">{m.bestSan}</span>
+                        <span className="ml-1">· swing {fmtEval(-m.loss)}</span>
+                      </div>
+                      {m.explanation && (
+                        <div className="mt-1 text-muted-foreground/80 italic leading-snug">{m.explanation}</div>
+                      )}
                     </button>
                   );
                 })}
