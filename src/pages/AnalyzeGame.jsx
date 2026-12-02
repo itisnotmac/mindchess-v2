@@ -119,13 +119,17 @@ Write a concise coaching summary (markdown, ~180 words). Cover: what the student
     setPhase('input'); setAnalysis(null); setNarrative(''); setError(''); setPgn('');
   };
 
+  // When navigated here from the victory modal with a PGN in location.state,
+  // wait until premiumReady before auto-running analysis. If we call
+  // runAnalysis immediately on mount, the analyzing spinner shows while RC
+  // is still syncing — with no back button — leaving the user stuck.
   useEffect(() => {
-    if (location.state?.pgn) {
+    if (premiumReady && location.state?.pgn && phase === 'input') {
       setPgn(location.state.pgn);
       if (location.state?.side) setSide(location.state.side);
       runAnalysis(location.state.pgn, location.state.side || 'white');
     }
-  }, []);
+  }, [premiumReady]);
 
   // Wait for RevenueCat sync before checking premium status.
   // Without this, isPremium() reads localStorage before the entitlement
@@ -195,9 +199,14 @@ Write a concise coaching summary (markdown, ~180 words). Cover: what the student
 
   if (phase === 'analyzing') {
     return (
-      <div className="flex flex-col items-center justify-center h-full py-32">
-        <Loader2 className="w-10 h-10 text-primary animate-spin mb-4" />
-        <p className="text-muted-foreground">Reviewing every move… this takes a few seconds.</p>
+      <div className="p-6 md:p-8 max-w-2xl mx-auto">
+        <button onClick={() => navigate(-1)} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm">
+          <ArrowLeft className="w-4 h-4" /> Back
+        </button>
+        <div className="flex flex-col items-center justify-center py-24">
+          <Loader2 className="w-10 h-10 text-primary animate-spin mb-4" />
+          <p className="text-muted-foreground">Reviewing every move… this takes a few seconds.</p>
+        </div>
       </div>
     );
   }
