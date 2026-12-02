@@ -1,3 +1,25 @@
+import { TextToSpeech } from '@capacitor-community/text-to-speech';
+
+// ── Native TTS (Android) ────────────────────────────────────────────────────
+// Uses @capacitor-community/text-to-speech which calls Android's TextToSpeech
+// API directly, bypassing the broken WebView speechSynthesis implementation.
+// Falls back to Web Speech API on web/desktop.
+
+let useNative = null; // null = not yet detected
+
+async function isNativeAvailable() {
+  if (useNative !== null) return useNative;
+  try {
+    // getSupportedLanguages throws or returns empty on web
+    const result = await TextToSpeech.getSupportedLanguages();
+    useNative = Array.isArray(result?.languages) && result.languages.length > 0;
+  } catch {
+    useNative = false;
+  }
+  return useNative;
+}
+
+// ── Web Speech API fallback ─────────────────────────────────────────────────
 let cachedVoices = [];
 
 function loadVoices() {
@@ -23,19 +45,18 @@ function getVoicesReady() {
       resolve(voices);
       return;
     }
-    // Voices not ready yet — wait for the event (Android WebView fires this async)
     const onChanged = () => {
       const v = window.speechSynthesis.getVoices();
       cachedVoices = v;
-      window.speechSynthesis.onvoiceschanged = loadVoices; // restore normal handler
+      window.speechSynthesis.onvoiceschanged = loadVoices;
       resolve(v);
     };
     window.speechSynthesis.onvoiceschanged = onChanged;
-    // Safety timeout: if event never fires, resolve with whatever we have
     setTimeout(() => resolve(window.speechSynthesis.getVoices()), 2000);
   });
 }
 
+// ── Voice metadata helpers (web only, used in Settings) ────────────────────
 const MALE_NAMES = ['david', 'mark', 'george', 'daniel', 'alex', 'fred', 'thomas', 'james', 'arthur', 'oliver', 'aaron', 'tom', 'guy', 'eddy', 'reed', 'rishi', 'male'];
 const FEMALE_NAMES = ['zira', 'susan', 'hazel', 'catherine', 'linda', 'heather', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'serena', 'fiona', 'veena', 'helena', 'martha', 'nina', 'female', 'aria', 'jenny', 'sara'];
 
@@ -68,7 +89,32 @@ export function getAvailableVoices() {
   return voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'));
 }
 
+// ── Main speak / stop ───────────────────────────────────────────────────────
 export async function speak(text, { onEnd, voiceURI } = {}) {
+  if (!text) return;
+
+  const native = await isNativeAvailable();
+
+  if (native) {
+    try {
+      await TextToSpeech.stop(); // cancel any in-progress speech
+      await TextToSpeech.speak({
+        text,
+        lang: 'en-US',
+        rate: 0.95,
+        pitch: 1.0,
+        volume: 1.0,
+        category: 'ambient',
+      });
+      if (onEnd) onEnd();
+    } catch (err) {
+      console.error('Native TTS error:', err);
+      if (onEnd) onEnd();
+    }
+    return;
+  }
+
+  // Web fallback
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     if (onEnd) onEnd();
     return;
@@ -92,7 +138,12 @@ export async function speak(text, { onEnd, voiceURI } = {}) {
   window.speechSynthesis.speak(utterance);
 }
 
-export function stopSpeaking() {
+export async function stopSpeaking() {
+  const native = await isNativeAvailable();
+  if (native) {
+    try { await TextToSpeech.stop(); } catch {}
+    return;
+  }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
   }
