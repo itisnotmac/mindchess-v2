@@ -97,7 +97,7 @@ export default function AnalyzeGame() {
   const fetchNarrative = async (pgnText, result, playerSide, moments, allMoves) => {
     setNarrativeLoading(true); setNarrative('');
     try {
-      const momentList = moments.slice(0, 6).map(m =>
+      const momentList = moments.map(m =>
         `Move ${Math.ceil(m.ply/2)}${m.side==='white'?'.':'…'} ${m.san} (${m.side}, ${m.quality}): better was ${m.bestSan} (swing ${fmtEval(-m.loss)}).`).join('\n');
 
       // Ask AI for two things in one call: the narrative summary + a one-line
@@ -116,7 +116,7 @@ Respond with valid JSON only, no markdown fences:
     "<ply number as string>": "<one sentence: why the played move was bad and what the better move achieves — chess-specific, plain English>"
   }
 }
-Include an explanation entry only for each key moment listed above. Use the ply numbers: ${moments.slice(0,6).map(m=>m.ply).join(', ') || 'none'}.`;
+Include an explanation entry for EVERY key moment listed above. Use the ply numbers: ${moments.map(m=>m.ply).join(', ') || 'none'}.`;
 
       const res = await invokeAI(prompt);
       let parsed = null;
