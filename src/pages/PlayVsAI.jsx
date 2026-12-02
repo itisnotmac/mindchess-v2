@@ -112,6 +112,19 @@ export default function PlayVsAI() {
     };
     storage.saveProfile(updatedProfile);
     setProfile(updatedProfile);
+
+    // Build PGN and save to game history so it can be re-analyzed any time
+    const currentMoves = g.history ? g.history() : moves;
+    let resultStr = '1/2-1/2';
+    if (result === 'win') resultStr = playerColor === 'white' ? '1-0' : '0-1';
+    else if (result === 'loss') resultStr = playerColor === 'white' ? '0-1' : '1-0';
+    let pgn = '';
+    for (let i = 0; i < currentMoves.length; i++) {
+      if (i % 2 === 0) pgn += `${Math.floor(i / 2) + 1}. `;
+      pgn += currentMoves[i] + ' ';
+    }
+    pgn += resultStr;
+    storage.saveGame({ pgn: pgn.trim(), side: playerColor, result, aiLevel: difficulty });
   };
 
   const handleMove = (from, to, promotion) => {

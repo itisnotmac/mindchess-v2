@@ -2,7 +2,7 @@ import { useRoomBackground } from '@/hooks/useRoomBackground';
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { storage } from '@/lib/storage';
-import { STAGES, MODULES, levelFromXp } from '@/lib/learningPath';
+import { STAGES, MODULES, levelFromXp, checkLesson } from '@/lib/learningPath';
 import { GraduationCap, Check, Lock, ArrowRight, Loader2, Star } from 'lucide-react';
 
 const MODULE_ICON = {
@@ -12,15 +12,52 @@ const MODULE_ICON = {
 export default function LearningPath() {
   useRoomBackground('room-library');
   const [profile, setProfile] = useState(null);
+  const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(null);
 
   useEffect(() => {
-    setProfile(storage.getProfile());
+    const p = storage.getProfile();
+    const g = storage.getGames();
+    setGames(g);
+
+    // Auto-complete any lessons whose real activity conditions are now met.
+    // This runs once on mount — no manual button needed.
+    const prevCompleted = new Set(p.lessonsCompleted || []);
+    const nextCompleted = new Set(prevCompleted);
+    let xpGained = 0;
+    for (const stage of STAGES) {
+      for (const lesson of stage.lessons) {
+        if (!prevCompleted.has(lesson.id) && checkLesson(lesson.id, p, g)) {
+          nextCompleted.add(lesson.id);
+          xpGained += lesson.xp;
+        }
+      }
+    }
+    if (xpGained > 0) {
+      const updated = { ...p, lessonsCompleted: [...nextCompleted], xp: (p.xp || 0) + xpGained };
+      storage.saveProfile(updated);
+      setProfile(updated);
+    } else {
+      setProfile(p);
+    }
     setLoading(false);
   }, []);
 
-  const completed = useMemo(() => new Set(profile?.lessonsCompleted || []), [profile]);
+  // Derive completed set from verified activity — not from stored flags alone.
+  // A lesson is "done" if storage says so OR if the live check passes right now.
+  const completed = useMemo(() => {
+    if (!profile) return new Set();
+    const stored = new Set(profile.lessonsCompleted || []);
+    for (const stage of STAGES) {
+      for (const lesson of stage.lessons) {
+        if (!stored.has(lesson.id) && checkLesson(lesson.id, profile, games)) {
+          stored.add(lesson.id);
+        }
+      }
+    }
+    return stored;
+  }, [profile, games]);
+
   const totalLessons = useMemo(() => STAGES.reduce((n, s) => n + s.lessons.length, 0), []);
   const doneCount = [...completed].filter(id => STAGES.some(s => s.lessons.some(l => l.id === id))).length;
   const progress = totalLessons ? Math.round((doneCount / totalLessons) * 100) : 0;
@@ -29,18 +66,6 @@ export default function LearningPath() {
 
   const stageComplete = (stage) => stage.lessons.every(l => completed.has(l.id));
   const stageLocked = (idx) => idx > 0 && !stageComplete(STAGES[idx - 1]);
-
-  const toggle = (lesson) => {
-    if (!profile) return;
-    const isDone = completed.has(lesson.id);
-    const next = new Set(completed);
-    let newXp = xp;
-    if (isDone) { next.delete(lesson.id); newXp = Math.max(0, newXp - lesson.xp); }
-    else { next.add(lesson.id); newXp += lesson.xp; }
-    const updated = { ...profile, lessonsCompleted: [...next], xp: newXp };
-    storage.saveProfile(updated);
-    setProfile(updated);
-  };
 
   if (loading) {
     return (
@@ -119,15 +144,15 @@ export default function LearningPath() {
                           <p className="text-sm text-foreground/90 mt-1.5">{lesson.task}</p>
                         </div>
                         <div className="flex flex-col items-center gap-2 shrink-0">
-                          <Link to={lesson.to} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-all whitespace-nowrap">
-                            Start <ArrowRight className="w-3 h-3" />
-                          </Link>
-                          <button onClick={() => toggle(lesson)} disabled={saving === lesson.id}
-                            className={`flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-medium transition-all
-                              ${done ? 'bg-[#39FF14]/15 text-[#39FF14] border border-[#39FF14]/30' : 'border border-border text-muted-foreground hover:text-foreground'}`}>
-                            {saving === lesson.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                            {done ? 'Done' : 'Mark done'}
-                          </button>
+                          {done ? (
+                            <span className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg font-medium bg-[#39FF14]/15 text-[#39FF14] border border-[#39FF14]/30">
+                              <Check className="w-3 h-3" /> Done
+                            </span>
+                          ) : (
+                            <Link to={lesson.to} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-primary/40 text-primary hover:bg-primary/10 transition-all whitespace-nowrap">
+                              Start <ArrowRight className="w-3 h-3" />
+                            </Link>
+                          )}
                         </div>
                       </div>
                     );

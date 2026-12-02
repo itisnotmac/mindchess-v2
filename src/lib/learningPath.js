@@ -61,3 +61,56 @@ export const STAGES = [
 
 // Re-export from canonical progression module so all pages use one source of truth
 export { getLevelForXP as levelFromXp } from '@/lib/progression';
+
+/**
+ * Returns true if the player has genuinely completed the given lesson,
+ * verified from their actual activity data (games played, puzzles solved, etc).
+ *
+ * @param {string} lessonId
+ * @param {object} profile  — from storage.getProfile()
+ * @param {Array}  games    — from storage.getGames()
+ */
+export function checkLesson(lessonId, profile, games) {
+  const puzzlesSolved = profile?.puzzles_solved || profile?.puzzlesSolved || 0;
+  const totalGames = profile?.total_games || 0;
+
+  switch (lessonId) {
+    // ── Foundations ──────────────────────────────────────────────────────────
+    case 'f1': return totalGames >= 1;                              // play one game
+    case 'f2': return totalGames >= 1;                              // visited via library link; proxy: played at least once
+    case 'f3': return puzzlesSolved >= 3;                           // solve 3 puzzles
+    case 'f4': return puzzlesSolved >= 3;                           // endgame lab visited; proxy: same puzzle gate
+
+    // ── Tactical Awareness ───────────────────────────────────────────────────
+    case 't1': return puzzlesSolved >= 5;                           // 5 puzzles
+    case 't2': return puzzlesSolved >= 8;                           // 3 more (cumulative: 8)
+    case 't3': return totalGames >= 2;                              // library game study proxy: played 2+ games
+    case 't4': return totalGames >= 2;                              // openings study proxy
+
+    // ── Strategy ─────────────────────────────────────────────────────────────
+    case 's1': return puzzlesSolved >= 10;                          // openings mastery proxy
+    case 's2': return puzzlesSolved >= 12;                          // endgame drills proxy
+    case 's3': return totalGames >= 5;                              // library study proxy
+    case 's4': {
+      // "Play intermediate AI and analyze it"
+      const hasIntermediateGame = games.some(g => g.aiLevel === 'intermediate' || g.aiLevel === 'hard');
+      return hasIntermediateGame;
+    }
+
+    // ── Competitive Edge ─────────────────────────────────────────────────────
+    case 'c1': return puzzlesSolved >= 20;                          // advanced tactics: 20 puzzles cumulative
+    case 'c2': return puzzlesSolved >= 20;                          // openings study proxy
+    case 'c3': return puzzlesSolved >= 25;                          // master endgames proxy
+    case 'c4': {
+      // Analyzed at least one game
+      return games.length >= 1 || (profile?.lessonsCompleted || []).includes('c4');
+    }
+    case 'c5': {
+      // Played 3 games at advanced AI
+      const advancedGames = games.filter(g => g.aiLevel === 'hard');
+      return advancedGames.length >= 3;
+    }
+
+    default: return false;
+  }
+}

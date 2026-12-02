@@ -5,7 +5,7 @@ import ChessBoard from '@/components/chess/ChessBoard';
 import EvalBar from '@/components/chess/EvalBar';
 import { createGame, makeSanMove, getBestMove, evaluatePosition, loadPgnGame } from '@/lib/chessEngine';
 import EvalChart from '@/components/chess/EvalChart';
-import { Microscope, Loader2, ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Wand2, AlertTriangle } from 'lucide-react';
+import { Microscope, Loader2, ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Wand2, AlertTriangle, History, ChevronDown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import ReadAloudButton from '@/components/ReadAloudButton';
 import MobileSelect from '@/components/MobileSelect';
@@ -13,6 +13,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import PremiumGate from '@/components/PremiumGate';
 import { isPremium } from '@/lib/premium';
 import { useAuth } from '@/lib/AuthContext';
+import { storage } from '@/lib/storage';
 
 // Depth 1 keeps analysis fast on mobile (Android WebView is single-threaded).
 // Depth 3 caused UI freezes / ANRs on longer games.
@@ -49,9 +50,11 @@ export default function AnalyzeGame() {
   const [narrativeLoading, setNarrativeLoading] = useState(false);
   const [error, setError] = useState('');
   const [viewIndex, setViewIndex] = useState(0);
+  const [showManualPaste, setShowManualPaste] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { premiumReady } = useAuth();
+  const savedGames = storage.getGames();
 
   const runAnalysis = (pgnText = pgn, sideText = side) => {
     setError('');
@@ -201,6 +204,10 @@ Include an explanation entry for EVERY key moment listed above. Use the ply numb
   }
 
   if (phase === 'input') {
+    const RESULT_LABEL = { win: 'Win', loss: 'Loss', draw: 'Draw' };
+    const RESULT_COLOR = { win: 'text-[#39FF14]', loss: 'text-destructive', draw: 'text-[#FFB300]' };
+    const AI_LABEL = { easy: 'Beginner', intermediate: 'Intermediate', hard: 'Advanced' };
+
     return (
       <div className="p-6 md:p-8 max-w-2xl mx-auto">
         <button onClick={() => window.history.back()} className="flex items-center gap-2 text-muted-foreground hover:text-foreground mb-6 text-sm">
@@ -211,33 +218,91 @@ Include an explanation entry for EVERY key moment listed above. Use the ply numb
           <h1 className="text-3xl font-bold">Analyze My Game</h1>
         </div>
         <p className="text-sm text-muted-foreground mb-6">
-          Paste your game's move list — that long string of chess moves you can copy from most
-          chess apps — and get a move-by-move review: an evaluation graph, quality badges,
-          best-move suggestions on mistakes, and a coach's written summary.
+          Select any game you've played to get a full move-by-move review with an evaluation
+          graph, quality badges, best-move suggestions, and a coach's written summary.
         </p>
-        <label htmlFor="pgn-input" className="text-xs text-muted-foreground uppercase tracking-wide mb-1.5 block">Your game's moves</label>
-        <textarea id="pgn-input" value={pgn} onChange={e => setPgn(e.target.value)} rows={8}
-          placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..."
-          className="w-full bg-card border border-border rounded-lg p-3 font-mono text-sm focus:outline-none focus:border-primary teal-border-glow resize-y" />
-        <div className="flex flex-col sm:flex-row gap-3 mt-3">
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-muted-foreground uppercase">You played</label>
-            <MobileSelect
-              value={side}
-              onChange={setSide}
-              placeholder="You played"
-              title="Side"
-              triggerClassName="w-28 bg-card border-border rounded-lg px-2 py-1.5 text-sm focus:border-primary"
-              options={[{ value: 'white', label: 'White' }, { value: 'black', label: 'Black' }]}
-            />
+
+        {savedGames.length > 0 ? (
+          <>
+            <div className="flex items-center gap-2 mb-3">
+              <History className="w-4 h-4 text-primary" />
+              <span className="text-sm font-semibold">Your Games</span>
+              <span className="text-xs text-muted-foreground">({savedGames.length})</span>
+            </div>
+            <div className="space-y-2 mb-5">
+              {savedGames.map((g) => {
+                const date = new Date(g.playedAt);
+                const dateStr = date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                const timeStr = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+                const moveCount = g.pgn.split(/\d+\./).filter(Boolean).length;
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => { setPgn(g.pgn); setSide(g.side); runAnalysis(g.pgn, g.side); }}
+                    className="w-full text-left bg-card border border-border hover:border-primary/50 rounded-xl p-4 transition-all flex items-center justify-between gap-3 group"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-0.5">
+                        <span className={`text-sm font-bold ${RESULT_COLOR[g.result] || 'text-foreground'}`}>
+                          {RESULT_LABEL[g.result] || g.result}
+                        </span>
+                        <span className="text-xs text-muted-foreground">·</span>
+                        <span className="text-xs text-muted-foreground capitalize">{AI_LABEL[g.aiLevel] || g.aiLevel} AI</span>
+                        <span className="text-xs text-muted-foreground">·</span>
+                        <span className="text-xs text-muted-foreground capitalize">{g.side}</span>
+                      </div>
+                      <div className="text-xs text-muted-foreground">{dateStr} at {timeStr} · {moveCount} moves</div>
+                    </div>
+                    <div className="flex items-center gap-1 text-xs text-primary group-hover:gap-2 transition-all whitespace-nowrap">
+                      <Microscope className="w-4 h-4" /> Analyze
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <div className="bg-card border border-border rounded-xl p-6 text-center mb-5">
+            <History className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+            <p className="text-sm text-muted-foreground">No games yet. Play a game against the AI and come back here to analyze it.</p>
           </div>
-          <button onClick={() => setPgn(SAMPLE)} className="text-xs text-primary hover:underline ml-auto">Load sample game</button>
-        </div>
-        {error && <p className="text-sm text-destructive mt-3">{error}</p>}
-        <button onClick={() => runAnalysis()} disabled={!pgn.trim()}
-          className="w-full mt-4 bg-primary text-primary-foreground py-3 rounded-lg font-bold text-lg hover:bg-primary/90 transition-all teal-glow disabled:opacity-50 flex items-center justify-center gap-2">
-          <Microscope className="w-5 h-5" /> Analyze Game
+        )}
+
+        {/* Manual paste — collapsed by default, available as a fallback */}
+        <button
+          onClick={() => setShowManualPaste(v => !v)}
+          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground mb-3 transition-colors"
+        >
+          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showManualPaste ? 'rotate-180' : ''}`} />
+          Paste a PGN manually
         </button>
+        {showManualPaste && (
+          <div>
+            <label htmlFor="pgn-input" className="text-xs text-muted-foreground uppercase tracking-wide mb-1.5 block">Move list (PGN)</label>
+            <textarea id="pgn-input" value={pgn} onChange={e => setPgn(e.target.value)} rows={6}
+              placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 ..."
+              className="w-full bg-card border border-border rounded-lg p-3 font-mono text-sm focus:outline-none focus:border-primary teal-border-glow resize-y" />
+            <div className="flex items-center gap-3 mt-2">
+              <div className="flex items-center gap-2">
+                <label className="text-xs text-muted-foreground uppercase">You played</label>
+                <MobileSelect
+                  value={side}
+                  onChange={setSide}
+                  placeholder="You played"
+                  title="Side"
+                  triggerClassName="w-28 bg-card border-border rounded-lg px-2 py-1.5 text-sm focus:border-primary"
+                  options={[{ value: 'white', label: 'White' }, { value: 'black', label: 'Black' }]}
+                />
+              </div>
+              <button onClick={() => setPgn(SAMPLE)} className="text-xs text-primary hover:underline ml-auto">Load sample</button>
+            </div>
+            {error && <p className="text-sm text-destructive mt-3">{error}</p>}
+            <button onClick={() => runAnalysis()} disabled={!pgn.trim()}
+              className="w-full mt-4 bg-primary text-primary-foreground py-3 rounded-lg font-bold text-lg hover:bg-primary/90 transition-all teal-glow disabled:opacity-50 flex items-center justify-center gap-2">
+              <Microscope className="w-5 h-5" /> Analyze Game
+            </button>
+          </div>
+        )}
       </div>
     );
   }

@@ -6,12 +6,14 @@
 const KEYS = {
   profile: 'mc_profile',
   unlocked: 'mc_unlocked',
+  games: 'mc_games',
 };
 
 // All localStorage keys the app touches — used by deleteAllData()
 export const ALL_APP_KEYS = [
   'mc_profile',
   'mc_unlocked',
+  'mc_games',
   'mc_tts',
   'mc_voice',
   'mc_sound',
@@ -19,6 +21,9 @@ export const ALL_APP_KEYS = [
   'mc_colorblind',
   'vault_unlocked',
 ];
+
+/** Max saved games — oldest are pruned beyond this. */
+const MAX_SAVED_GAMES = 50;
 
 export const DEFAULT_PROFILE = {
   xp: 0,
@@ -56,6 +61,26 @@ export const storage = {
 
   saveProfile(profile) {
     this.set('profile', profile);
+  },
+
+  /**
+   * Save a completed game to history.
+   * @param {{ pgn: string, side: 'white'|'black', result: 'win'|'loss'|'draw', aiLevel: string }} game
+   */
+  saveGame(game) {
+    const games = this.getGames();
+    games.unshift({ ...game, id: Date.now().toString(), playedAt: new Date().toISOString() });
+    // Keep only the most recent MAX_SAVED_GAMES games
+    if (games.length > MAX_SAVED_GAMES) games.splice(MAX_SAVED_GAMES);
+    try { localStorage.setItem(KEYS.games, JSON.stringify(games)); } catch { /* storage full */ }
+  },
+
+  /** Returns all saved games, newest first. */
+  getGames() {
+    try {
+      const val = localStorage.getItem(KEYS.games);
+      return val ? JSON.parse(val) : [];
+    } catch { return []; }
   },
 
   isUnlocked() {
