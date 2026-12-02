@@ -23,7 +23,7 @@ import Anthropic from '@anthropic-ai/sdk';
 
 const PORT = process.env.PORT || 3001;
 const PROVIDER = (process.env.AI_PROVIDER || 'gemini').toLowerCase();
-const MAX_TOKENS = parseInt(process.env.MAX_TOKENS || '512', 10);
+const MAX_TOKENS = parseInt(process.env.MAX_TOKENS || '2048', 10);
 
 // Gemini config
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;

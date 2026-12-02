@@ -120,7 +120,21 @@ Include an explanation entry only for each key moment listed above. Use the ply 
 
       const res = await invokeAI(prompt);
       let parsed = null;
-      try { parsed = JSON.parse(typeof res === 'string' ? res : ''); } catch (_) {}
+      try {
+        // Strip markdown fences if the model wrapped its JSON in ```json ... ```
+        const cleaned = (typeof res === 'string' ? res : '')
+          .replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+        parsed = JSON.parse(cleaned);
+      } catch (_) {
+        // If JSON parse fails (e.g. truncated response), treat the raw text as
+        // the narrative — better than the generic fallback message.
+        const raw = typeof res === 'string' ? res.trim() : '';
+        if (raw && raw.length > 20) {
+          setNarrative(raw);
+          setNarrativeLoading(false);
+          return;
+        }
+      }
 
       if (parsed?.summary) {
         setNarrative(parsed.summary);
