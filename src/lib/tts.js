@@ -11,6 +11,31 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
+function getVoicesReady() {
+  return new Promise(resolve => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      resolve([]);
+      return;
+    }
+    const voices = window.speechSynthesis.getVoices();
+    if (voices.length > 0) {
+      cachedVoices = voices;
+      resolve(voices);
+      return;
+    }
+    // Voices not ready yet — wait for the event (Android WebView fires this async)
+    const onChanged = () => {
+      const v = window.speechSynthesis.getVoices();
+      cachedVoices = v;
+      window.speechSynthesis.onvoiceschanged = loadVoices; // restore normal handler
+      resolve(v);
+    };
+    window.speechSynthesis.onvoiceschanged = onChanged;
+    // Safety timeout: if event never fires, resolve with whatever we have
+    setTimeout(() => resolve(window.speechSynthesis.getVoices()), 2000);
+  });
+}
+
 const MALE_NAMES = ['david', 'mark', 'george', 'daniel', 'alex', 'fred', 'thomas', 'james', 'arthur', 'oliver', 'aaron', 'tom', 'guy', 'eddy', 'reed', 'rishi', 'male'];
 const FEMALE_NAMES = ['zira', 'susan', 'hazel', 'catherine', 'linda', 'heather', 'samantha', 'victoria', 'karen', 'moira', 'tessa', 'serena', 'fiona', 'veena', 'helena', 'martha', 'nina', 'female', 'aria', 'jenny', 'sara'];
 
@@ -43,16 +68,16 @@ export function getAvailableVoices() {
   return voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'));
 }
 
-export function speak(text, { onEnd, voiceURI } = {}) {
+export async function speak(text, { onEnd, voiceURI } = {}) {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     if (onEnd) onEnd();
     return;
   }
   window.speechSynthesis.cancel();
+  const voices = await getVoicesReady();
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.rate = 0.95;
   utterance.pitch = 1;
-  const voices = cachedVoices.length > 0 ? cachedVoices : window.speechSynthesis.getVoices();
   let selectedVoice = null;
   if (voiceURI) {
     selectedVoice = voices.find(v => v.voiceURI === voiceURI);
