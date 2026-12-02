@@ -7,7 +7,7 @@ import { playSound } from '@/lib/sound';
 import { storage } from '@/lib/storage';
 import { getLevelForXP, canAccess } from '@/lib/progression';
 import LevelGate from '@/components/LevelGate';
-import { isPremium } from '@/lib/premium';
+import { isPremium, syncPremiumStatus } from '@/lib/premium';
 import { Gamepad2, RotateCcw, ArrowLeft, Bot, Loader2, Lock, Trophy, Skull, Handshake, TrendingUp, TrendingDown, Minus, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -46,6 +46,10 @@ export default function PlayVsAI() {
 
   useEffect(() => {
     setProfile(storage.getProfile());
+    // Kick off a background RC sync when the game screen loads so that by the
+    // time the user finishes a match and taps "Analyze", premiumReady will
+    // already be true and the entitlement will be fresh — no extra wait.
+    syncPremiumStatus();
   }, []);
 
 

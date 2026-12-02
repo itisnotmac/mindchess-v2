@@ -18,6 +18,12 @@ let _configured = false;
 /**
  * Call once at app startup (inside AuthProvider after user is known).
  * Safe to call multiple times — no-ops after first call.
+ *
+ * Uses restorePurchases() instead of getCustomerInfo() on first configure
+ * so that entitlements granted outside a purchase flow (dashboard grants,
+ * new installs, re-installs) are always reflected immediately without the
+ * user having to tap "Restore Purchases" manually. restorePurchases() does
+ * a server-side check; getCustomerInfo() can return cached/stale data.
  */
 export async function configureRevenueCat(userId) {
   if (!Capacitor.isNativePlatform()) return; // skip in browser dev
@@ -28,10 +34,13 @@ export async function configureRevenueCat(userId) {
     if (userId) {
       await Purchases.logIn({ appUserID: userId });
     }
-    // Sync entitlement to localStorage so isPremium() works synchronously.
-    // _configured is set AFTER syncPremiumStatus so that if onAuthStateChanged
-    // fires a second time before the sync completes, we don't early-return and
-    // skip the sync — which would cause isPremium() to read stale localStorage.
+    // restorePurchases() forces a fresh server-side entitlement check.
+    // This is the same call "Restore Purchases" triggers manually — doing it
+    // automatically on every startup means users who purchased on another
+    // device or whose entitlement was granted via the RC dashboard never
+    // need to tap the button themselves.
+    // _configured is set AFTER the sync so a concurrent onAuthStateChanged
+    // fire doesn't early-return and skip the sync.
     await syncPremiumStatus();
     _configured = true;
   } catch (err) {
@@ -41,11 +50,17 @@ export async function configureRevenueCat(userId) {
 
 /**
  * Fetches current entitlement from RevenueCat and syncs to localStorage.
+ * Uses restorePurchases() (server-side) rather than getCustomerInfo()
+ * (can be cached) so the result is always accurate.
  */
 export async function syncPremiumStatus() {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    const { customerInfo } = await Purchases.getCustomerInfo();
+    // restorePurchases() makes a fresh network call to RC servers.
+    // getCustomerInfo() can return a local SDK cache that doesn't reflect
+    // recent entitlement changes — which is why users were seeing premium
+    // features locked until they manually tapped "Restore Purchases".
+    const { customerInfo } = await Purchases.restorePurchases();
     const active = customerInfo.entitlements.active[ENTITLEMENT_ID];
     if (active) {
       localStorage.setItem(STORAGE_KEY, 'true');
