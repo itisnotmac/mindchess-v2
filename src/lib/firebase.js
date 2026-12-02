@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { getAuth, browserLocalPersistence, setPersistence } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
@@ -14,4 +14,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+// Explicitly set LOCAL persistence so the session survives app restarts on Android.
+// Without this, Capacitor's WebView may default to SESSION persistence.
+setPersistence(auth, browserLocalPersistence).catch(() => {});
 export const db = getFirestore(app);
