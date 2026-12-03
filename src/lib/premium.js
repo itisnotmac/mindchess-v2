@@ -34,15 +34,15 @@ export async function configureRevenueCat(userId) {
     if (userId) {
       await Purchases.logIn({ appUserID: userId });
     }
-    // restorePurchases() forces a fresh server-side entitlement check.
-    // This is the same call "Restore Purchases" triggers manually — doing it
-    // automatically on every startup means users who purchased on another
-    // device or whose entitlement was granted via the RC dashboard never
-    // need to tap the button themselves.
-    // _configured is set AFTER the sync so a concurrent onAuthStateChanged
-    // fire doesn't early-return and skip the sync.
-    await syncPremiumStatus();
+    // Mark configured immediately so the app is not blocked waiting for a
+    // network call. syncPremiumStatus() (restorePurchases) is a live server
+    // round-trip — if Play Services is slow or offline it can stall
+    // indefinitely, which previously kept premiumReady=false forever and
+    // showed a blank spinner on every screen that checks isPremium().
+    // We fire the sync in the background; isPremium() already reads
+    // localStorage so once it resolves the UI reflects it on the next render.
     _configured = true;
+    syncPremiumStatus().catch(err => console.warn('[RC] background sync error:', err));
   } catch (err) {
     console.warn('[RC] configure error:', err);
   }
