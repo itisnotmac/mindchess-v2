@@ -47,10 +47,15 @@ const SLIDES = [
   },
 ];
 
+const REMEMBERED_EMAIL_KEY = 'mindchess_remembered_email';
+
 export default function Welcome() {
   const [step, setStep] = useState(0); // 0–4 = tour, 5 = sign-up
-  const [isSignUp, setIsSignUp] = useState(true);
-  const [email, setEmail] = useState('');
+  const [rememberedEmail] = useState(() => {
+    try { return localStorage.getItem(REMEMBERED_EMAIL_KEY) || ''; } catch { return ''; }
+  });
+  const [isSignUp, setIsSignUp] = useState(!rememberedEmail); // default to sign-in if email remembered
+  const [email, setEmail] = useState(rememberedEmail);
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [displayNameError, setDisplayNameError] = useState('');
@@ -97,6 +102,8 @@ export default function Welcome() {
         await signUp(email, password, displayName);
       } else {
         await signIn(email, password);
+        // Remember the email so it pre-fills after a future sign-out
+        try { localStorage.setItem(REMEMBERED_EMAIL_KEY, email); } catch {}
       }
       navigate('/');
     } catch (err) {
@@ -175,6 +182,7 @@ export default function Welcome() {
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 required
+                autoComplete={isSignUp ? 'email' : 'username'}
                 className="w-full px-4 py-3 rounded-lg bg-black/60 border border-border text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
             </div>
@@ -185,6 +193,7 @@ export default function Welcome() {
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 required
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 className="w-full px-4 py-3 pr-12 rounded-lg bg-black/60 border border-border text-white placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
               />
               <button
@@ -212,7 +221,19 @@ export default function Welcome() {
           <p className="text-center text-sm text-muted-foreground mt-6">
             {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
-              onClick={() => { setIsSignUp(v => !v); setError(''); setDisplayNameError(''); }}
+              onClick={() => {
+                const switchingToSignIn = isSignUp;
+                setIsSignUp(v => !v);
+                setError('');
+                setDisplayNameError('');
+                setPassword('');
+                // When switching to sign-in, restore saved email; when switching to sign-up, clear it
+                if (switchingToSignIn) {
+                  try { setEmail(localStorage.getItem(REMEMBERED_EMAIL_KEY) || ''); } catch {}
+                } else {
+                  setEmail('');
+                }
+              }}
               className="text-primary hover:underline font-medium"
             >
               {isSignUp ? 'Sign in' : 'Create one'}
