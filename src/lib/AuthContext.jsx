@@ -19,6 +19,7 @@ import {
 import { auth, db } from './firebase';
 import { Filter } from 'bad-words';
 import { configureRevenueCat } from './premium';
+import { scheduleDailyReminder } from './notifications';
 
 const filter = new Filter();
 
@@ -61,6 +62,9 @@ export function AuthProvider({ children }) {
       if (firebaseUser) {
         // Await RC configure + sync before flagging ready so isPremium() is accurate.
         configureRevenueCat(firebaseUser.uid).finally(() => setPremiumReady(true));
+        // Schedule a daily reminder 4 hours from now (fires every 24 h thereafter).
+        // Safe to call on every sign-in — re-scheduling replaces the existing one.
+        scheduleDailyReminder().catch(() => {});
       } else {
         // No user — no RC sync needed; mark ready immediately.
         setPremiumReady(true);
