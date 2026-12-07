@@ -2,6 +2,10 @@ import { useRoomBackground } from '@/hooks/useRoomBackground';
 import React from 'react';
 import { Crown, Sparkles } from 'lucide-react';
 
+// Bump this in sync with versionCode / versionName in android/app/build.gradle
+// so the About screen always matches what's installed.
+const APP_VERSION = '1.1 (6)';
+
 export default function About() {
   useRoomBackground('room-forge');
   return (
@@ -58,9 +62,12 @@ export default function About() {
         </p>
       </div>
 
-      <div className="flex items-center gap-2 mt-8 text-sm text-muted-foreground">
-        <Sparkles className="w-4 h-4 text-primary" />
-        <span>From the team behind Reel Chess — Let's Chess!</span>
+      <div className="flex items-center justify-between mt-8">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Sparkles className="w-4 h-4 text-primary" />
+          <span>From the team behind Reel Chess — Let's Chess!</span>
+        </div>
+        <span className="text-xs text-muted-foreground/50 font-mono">v{APP_VERSION}</span>
       </div>
     </div>
   );
