@@ -3,7 +3,9 @@ import React, { useState, useMemo } from 'react';
 import ChessBoard from '@/components/chess/ChessBoard';
 import { createGame, makeSanMove, getFen } from '@/lib/chessEngine';
 import { OPENINGS } from '@/lib/openings';
-import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Play, Pause, List } from 'lucide-react';
+import { OPENINGS_LESSON_MAP } from '@/lib/learningPath';
+import { storage } from '@/lib/storage';
+import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Play, Pause, List, CheckCircle2, Star } from 'lucide-react';
 
 export default function Openings() {
   useRoomBackground('room-castle-gate');
@@ -12,6 +14,25 @@ export default function Openings() {
   const [moveIndex, setMoveIndex] = useState(0);
   const [fen, setFen] = useState(createGame().fen());
   const [autoPlay, setAutoPlay] = useState(false);
+  const [markedComplete, setMarkedComplete] = useState({});
+
+  // Find which lesson (if any) the current opening satisfies and isn't yet complete
+  const activeLesson = useMemo(() => {
+    if (!opening) return null;
+    const candidates = OPENINGS_LESSON_MAP[opening.eco] || [];
+    const profile = storage.getProfile();
+    const completed = new Set(profile?.lessonsCompleted || []);
+    return candidates.find(c => !completed.has(c.lessonId) && !markedComplete[c.lessonId]) || null;
+  }, [opening, markedComplete]);
+
+  const handleMarkComplete = () => {
+    if (!activeLesson) return;
+    const { lessonId, xp } = activeLesson;
+    const profile = storage.getProfile();
+    const lessonsCompleted = [...new Set([...(profile.lessonsCompleted || []), lessonId])];
+    storage.saveProfile({ ...profile, lessonsCompleted, xp: (profile.xp || 0) + xp });
+    setMarkedComplete(prev => ({ ...prev, [lessonId]: true }));
+  };
 
   const game = useMemo(() => createGame(fen), [fen]);
   const lastMove = useMemo(() => {
@@ -146,6 +167,26 @@ export default function Openings() {
                     ))}
                   </div>
                 </>
+              )}
+
+              {/* Mark Complete button — shown when this opening satisfies an active lesson */}
+              {activeLesson && (
+                <button
+                  onClick={handleMarkComplete}
+                  className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#39FF14]/15 border border-[#39FF14]/40 text-[#39FF14] font-bold text-sm hover:bg-[#39FF14]/25 transition-all"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Mark Lesson Complete
+                  <span className="flex items-center gap-0.5 ml-1 text-[#FFB300]">
+                    <Star className="w-3 h-3" />
+                    +{activeLesson.xp} XP
+                  </span>
+                </button>
+              )}
+              {!activeLesson && Object.keys(markedComplete).length > 0 && opening && (OPENINGS_LESSON_MAP[opening.eco] || []).some(c => markedComplete[c.lessonId]) && (
+                <div className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#39FF14]/10 border border-[#39FF14]/30 text-[#39FF14] text-sm font-medium">
+                  <CheckCircle2 className="w-4 h-4" /> Lesson Complete!
+                </div>
               )}
             </div>
           )}

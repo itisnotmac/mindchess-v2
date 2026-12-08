@@ -73,6 +73,18 @@ export const LIBRARY_LESSON_MAP = {
 };
 
 /**
+ * Maps an opening ECO code to the lesson(s) it can satisfy.
+ * Used by Openings to show a "Mark Complete" button after studying an opening.
+ *
+ * Each entry is an array because one opening can satisfy different lessons
+ * depending on which is currently active/incomplete.
+ */
+export const OPENINGS_LESSON_MAP = {
+  'C50': [{ lessonId: 't4', xp: 100 }],  // Italian Game → t4 "Opening principles"
+  'B20': [{ lessonId: 'c2', xp: 200 }],  // Sicilian Defense → c2 "Sharper openings"
+};
+
+/**
  * Returns true if the player has genuinely completed the given lesson,
  * verified from their actual activity data (games played, puzzles solved, etc).
  *
@@ -95,7 +107,7 @@ export function checkLesson(lessonId, profile, games) {
     case 't1': return puzzlesSolved >= 5;                           // 5 puzzles
     case 't2': return puzzlesSolved >= 8;                           // 3 more (cumulative: 8)
     case 't3': return totalGames >= 2 || (profile?.lessonsCompleted || []).includes('t3'); // library study or manual mark
-    case 't4': return totalGames >= 2;                              // openings study proxy
+    case 't4': return totalGames >= 2 || (profile?.lessonsCompleted || []).includes('t4'); // openings study or manual mark
 
     // ── Strategy ─────────────────────────────────────────────────────────────
     case 's1': return puzzlesSolved >= 10;                          // openings mastery proxy
