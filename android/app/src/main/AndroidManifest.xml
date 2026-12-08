@@ -26,6 +26,11 @@
 
         </activity>
 
+        <!-- Receiver for custom inexact-alarm notifications (no special permission needed) -->
+        <receiver
+            android:name=".NotificationReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -42,12 +47,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Required for local notifications on Android 13+ (API 33+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- Required to re-schedule notifications after device reboot -->
-    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <!-- Strip SCHEDULE_EXACT_ALARM that @capacitor/local-notifications injects
-         via its own manifest. This permission is restricted by Google Play for
-         non-alarm/calendar apps. Inexact alarms work fine for our reminders. -->
+    <!-- Strip SCHEDULE_EXACT_ALARM injected by any dependency — not permitted
+         for non-alarm/calendar apps on Google Play. Inexact alarms are used. -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:node="remove"/>
+    <uses-permission
+        android:name="android.permission.USE_EXACT_ALARM"
         tools:node="remove"/>
 </manifest>
