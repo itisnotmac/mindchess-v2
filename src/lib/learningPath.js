@@ -63,16 +63,6 @@ export const STAGES = [
 export { getLevelForXP as levelFromXp } from '@/lib/progression';
 
 /**
- * Maps a master-game library ID to the lesson it satisfies.
- * Used by GameDetail to show a "Mark Complete" button at the end of the game.
- */
-export const LIBRARY_LESSON_MAP = {
-  'fools-mate':  { lessonId: 'f2', xp: 50  },
-  'opera-game':  { lessonId: 't3', xp: 100 },
-  'legal-trap':  { lessonId: 's3', xp: 150 },
-};
-
-/**
  * Returns true if the player has genuinely completed the given lesson,
  * verified from their actual activity data (games played, puzzles solved, etc).
  *
@@ -94,13 +84,13 @@ export function checkLesson(lessonId, profile, games) {
     // ── Tactical Awareness ───────────────────────────────────────────────────
     case 't1': return puzzlesSolved >= 5;                           // 5 puzzles
     case 't2': return puzzlesSolved >= 8;                           // 3 more (cumulative: 8)
-    case 't3': return totalGames >= 2 || (profile?.lessonsCompleted || []).includes('t3'); // library study or manual mark
+    case 't3': return totalGames >= 2;                              // library game study proxy: played 2+ games
     case 't4': return totalGames >= 2;                              // openings study proxy
 
     // ── Strategy ─────────────────────────────────────────────────────────────
     case 's1': return puzzlesSolved >= 10;                          // openings mastery proxy
     case 's2': return puzzlesSolved >= 12;                          // endgame drills proxy
-    case 's3': return totalGames >= 5 || (profile?.lessonsCompleted || []).includes('s3'); // library study or manual mark
+    case 's3': return totalGames >= 5;                              // library study proxy
     case 's4': {
       // "Play intermediate AI and analyze it"
       const hasIntermediateGame = games.some(g => g.aiLevel === 'intermediate' || g.aiLevel === 'hard');
