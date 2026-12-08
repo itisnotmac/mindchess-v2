@@ -4,7 +4,7 @@ import { Crown, Sparkles } from 'lucide-react';
 
 // Bump this in sync with versionCode / versionName in android/app/build.gradle
 // so the About screen always matches what's installed.
-const APP_VERSION = '1.1 (8)';
+const APP_VERSION = '1.1 (9)';
 
 export default function About() {
   useRoomBackground('room-forge');

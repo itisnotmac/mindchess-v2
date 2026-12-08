@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 <uses-permission android:name="com.android.vending.BILLING" />
 
     <application
@@ -43,4 +44,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Required to re-schedule notifications after device reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Strip SCHEDULE_EXACT_ALARM that @capacitor/local-notifications injects
+         via its own manifest. This permission is restricted by Google Play for
+         non-alarm/calendar apps. Inexact alarms work fine for our reminders. -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        tools:node="remove"/>
 </manifest>
