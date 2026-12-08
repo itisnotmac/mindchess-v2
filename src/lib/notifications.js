@@ -1,22 +1,24 @@
 /**
  * notifications.js
  *
- * Handles local push notification scheduling for mindChess.
- * Uses @capacitor/push-notifications for Android local notifications.
+ * Handles local notification scheduling for mindChess.
+ * Uses @capacitor/local-notifications (NOT push-notifications — that plugin
+ * is for FCM remote push and has no real local-schedule support).
  *
- * Strategy: on sign-in, schedule a notification to fire 4 hours from NOW,
- * then repeat every 24 hours from that anchor. This means the reminder
- * always arrives ~4 hours into the user's session window, not at an
- * arbitrary fixed clock time. Re-scheduling with the same ID replaces the
- * existing schedule, so calling scheduleDailyReminder() on every sign-in is
- * safe and idempotent — the 4-hour window just resets.
+ * Strategy: on sign-in, schedule a notification to fire 4 hours from NOW.
+ * Local notifications don't require exact alarms — they use the OS's inexact
+ * alarm bucket, which satisfies Google Play's policy (no USE_EXACT_ALARM or
+ * SCHEDULE_EXACT_ALARM permission needed).
  *
- * Local notifications don't require a server — they're scheduled on-device
- * and fire even when the app is closed. No FCM token or backend needed.
+ * Re-scheduling with the same ID cancels the old one first, so calling
+ * scheduleDailyReminder() on every sign-in is safe and idempotent.
+ *
+ * Local notifications fire even when the app is closed. No FCM token or
+ * backend needed.
  */
 
 import { Capacitor } from '@capacitor/core';
-import { PushNotifications } from '@capacitor/push-notifications';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 const DAILY_REMINDER_ID = 1001;
 const HOURS_AFTER_LOGIN = 4;
@@ -34,7 +36,7 @@ const DAILY_MESSAGES = [
 
 /**
  * Returns true only when running as a native Capacitor app (Android/iOS).
- * In a browser/web context push-notification APIs are unavailable.
+ * In a browser/web context notification APIs are unavailable.
  */
 function isNative() {
   return Capacitor.isNativePlatform();
@@ -52,12 +54,12 @@ export async function requestNotificationPermission() {
 
   try {
     // Check current status first to avoid repeatedly prompting.
-    const { receive } = await PushNotifications.checkPermissions();
-    if (receive === 'granted') return true;
-    if (receive === 'denied') return false; // user already said no
+    const { display } = await LocalNotifications.checkPermissions();
+    if (display === 'granted') return true;
+    if (display === 'denied') return false; // user already said no
 
     // 'prompt' or 'prompt-with-rationale' — ask the OS.
-    const { receive: result } = await PushNotifications.requestPermissions();
+    const { display: result } = await LocalNotifications.requestPermissions();
     return result === 'granted';
   } catch (err) {
     console.warn('[notifications] Permission check failed:', err);
@@ -68,11 +70,12 @@ export async function requestNotificationPermission() {
 /**
  * Schedule (or reschedule) the daily reminder notification.
  *
- * The first fire is HOURS_AFTER_LOGIN hours from now. After that it repeats
- * every 24 hours, so the reminder always lands at roughly the same time of
- * day relative to when the user typically opens the app.
+ * The first fire is HOURS_AFTER_LOGIN hours from now. Uses inexact scheduling
+ * so no special Android permissions are required (no USE_EXACT_ALARM or
+ * SCHEDULE_EXACT_ALARM needed).
  *
- * Uses a fixed ID so re-calling replaces rather than duplicates.
+ * Cancels any existing notification with the same ID before scheduling so
+ * repeated sign-ins don't stack up duplicates.
  *
  * @returns {Promise<void>}
  */
@@ -82,31 +85,37 @@ export async function scheduleDailyReminder() {
   const granted = await requestNotificationPermission();
   if (!granted) return;
 
+  // Cancel any existing reminder first to avoid duplicates.
+  try {
+    await LocalNotifications.cancel({
+      notifications: [{ id: DAILY_REMINDER_ID }],
+    });
+  } catch (_) {
+    // Ignore — nothing to cancel is fine.
+  }
+
   // Pick message by day-of-week so rotation feels natural.
   const msg = DAILY_MESSAGES[new Date().getDay()];
 
-  // Fire 4 hours from now.
+  // Fire 4 hours from now (inexact — OS may batch within a few minutes).
   const fireAt = new Date(Date.now() + HOURS_AFTER_LOGIN * 60 * 60 * 1000);
 
   try {
-    await PushNotifications.schedule({
+    await LocalNotifications.schedule({
       notifications: [
         {
           id: DAILY_REMINDER_ID,
           title: msg.title,
           body: msg.body,
-          schedule: {
-            at: fireAt,
-            repeats: true,          // fire every 24 h from this anchor
-            allowWhileIdle: true,   // fire even in doze mode
-          },
-          sound: 'default',
+          schedule: { at: fireAt },
+          sound: undefined,          // uses system default
           smallIcon: 'ic_launcher_foreground',
           iconColor: '#00BCD4',
           extra: { type: 'daily_reminder' },
         },
       ],
     });
+    console.log('[notifications] Daily reminder scheduled for', fireAt.toISOString());
   } catch (err) {
     console.warn('[notifications] Failed to schedule daily reminder:', err);
   }
@@ -118,7 +127,7 @@ export async function scheduleDailyReminder() {
 export async function cancelDailyReminder() {
   if (!isNative()) return;
   try {
-    await PushNotifications.cancel({
+    await LocalNotifications.cancel({
       notifications: [{ id: DAILY_REMINDER_ID }],
     });
   } catch (err) {
