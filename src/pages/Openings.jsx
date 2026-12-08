@@ -15,8 +15,10 @@ export default function Openings() {
   const [fen, setFen] = useState(createGame().fen());
   const [autoPlay, setAutoPlay] = useState(false);
   const [markedComplete, setMarkedComplete] = useState({});
+  // Set of "eco/variationName" keys the player has fully stepped through to the last move
+  const [exploredVariations, setExploredVariations] = useState(new Set());
 
-  // Find which lesson (if any) the current opening satisfies and isn't yet complete
+  // Which lesson (if any) the current opening satisfies and isn't yet complete
   const activeLesson = useMemo(() => {
     if (!opening) return null;
     const candidates = OPENINGS_LESSON_MAP[opening.eco] || [];
@@ -25,8 +27,14 @@ export default function Openings() {
     return candidates.find(c => !completed.has(c.lessonId) && !markedComplete[c.lessonId]) || null;
   }, [opening, markedComplete]);
 
+  // True only when every variation under the current opening has been fully stepped through
+  const allVariationsExplored = useMemo(() => {
+    if (!opening) return false;
+    return opening.variations.every(v => exploredVariations.has(`${opening.eco}/${v.name}`));
+  }, [opening, exploredVariations]);
+
   const handleMarkComplete = () => {
-    if (!activeLesson) return;
+    if (!activeLesson || !allVariationsExplored) return;
     const { lessonId, xp } = activeLesson;
     const profile = storage.getProfile();
     const lessonsCompleted = [...new Set([...(profile.lessonsCompleted || []), lessonId])];
@@ -61,7 +69,12 @@ export default function Openings() {
     const g = createGame(fen);
     makeSanMove(g, variation.moves[moveIndex]);
     setFen(g.fen());
-    setMoveIndex(moveIndex + 1);
+    const nextIndex = moveIndex + 1;
+    setMoveIndex(nextIndex);
+    // Record this variation as fully explored when the player reaches the last move
+    if (nextIndex >= variation.moves.length && opening) {
+      setExploredVariations(prev => new Set([...prev, `${opening.eco}/${variation.name}`]));
+    }
   };
 
   const stepBack = () => {
@@ -169,21 +182,40 @@ export default function Openings() {
                 </>
               )}
 
-              {/* Mark Complete button — shown when this opening satisfies an active lesson */}
-              {activeLesson && (
-                <button
-                  onClick={handleMarkComplete}
-                  className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#39FF14]/15 border border-[#39FF14]/40 text-[#39FF14] font-bold text-sm hover:bg-[#39FF14]/25 transition-all"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  Mark Lesson Complete
-                  <span className="flex items-center gap-0.5 ml-1 text-[#FFB300]">
-                    <Star className="w-3 h-3" />
-                    +{activeLesson.xp} XP
-                  </span>
-                </button>
-              )}
-              {!activeLesson && Object.keys(markedComplete).length > 0 && opening && (OPENINGS_LESSON_MAP[opening.eco] || []).some(c => markedComplete[c.lessonId]) && (
+              {/* Mark Complete button — only shown + enabled after all variations are fully explored */}
+              {activeLesson && (() => {
+                const exploredCount = opening.variations.filter(v =>
+                  exploredVariations.has(`${opening.eco}/${v.name}`)
+                ).length;
+                const totalCount = opening.variations.length;
+                const ready = allVariationsExplored;
+                return (
+                  <div className="mt-4 space-y-2">
+                    {!ready && (
+                      <p className="text-xs text-muted-foreground text-center">
+                        Study all variations to unlock — {exploredCount}/{totalCount} complete
+                      </p>
+                    )}
+                    <button
+                      onClick={handleMarkComplete}
+                      disabled={!ready}
+                      className={`w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-bold text-sm transition-all
+                        ${ready
+                          ? 'bg-[#39FF14]/15 border border-[#39FF14]/40 text-[#39FF14] hover:bg-[#39FF14]/25'
+                          : 'bg-secondary/40 border border-border text-muted-foreground cursor-not-allowed opacity-50'
+                        }`}
+                    >
+                      <CheckCircle2 className="w-4 h-4" />
+                      Mark Lesson Complete
+                      <span className="flex items-center gap-0.5 ml-1 text-[#FFB300]">
+                        <Star className="w-3 h-3" />
+                        +{activeLesson.xp} XP
+                      </span>
+                    </button>
+                  </div>
+                );
+              })()}
+              {!activeLesson && opening && (OPENINGS_LESSON_MAP[opening.eco] || []).some(c => markedComplete[c.lessonId]) && (
                 <div className="mt-4 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#39FF14]/10 border border-[#39FF14]/30 text-[#39FF14] text-sm font-medium">
                   <CheckCircle2 className="w-4 h-4" /> Lesson Complete!
                 </div>
