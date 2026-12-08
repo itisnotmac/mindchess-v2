@@ -3,9 +3,11 @@ import { useParams, Link } from 'react-router-dom';
 import ChessBoard from '@/components/chess/ChessBoard';
 import { createGame, makeSanMove } from '@/lib/chessEngine';
 import { MASTER_GAMES, CATEGORIES } from '@/lib/masterGames';
-import { ChevronLeft, ChevronRight, RotateCcw, Play, Pause, ArrowLeft, BookOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RotateCcw, Play, Pause, ArrowLeft, BookOpen, CheckCircle2 } from 'lucide-react';
 import ReadAloudButton from '@/components/ReadAloudButton';
 import { Slider } from '@/components/ui/slider';
+import { storage } from '@/lib/storage';
+import { LIBRARY_LESSON_MAP } from '@/lib/learningPath';
 
 export default function GameDetail() {
   const { id } = useParams();
@@ -13,6 +15,16 @@ export default function GameDetail() {
   const [moveIndex, setMoveIndex] = useState(0);
   const [autoPlay, setAutoPlay] = useState(false);
   const [speed, setSpeed] = useState(0.5);
+  const [lessonMarked, setLessonMarked] = useState(false);
+
+  // Check if this game maps to a learning path lesson and whether it's already done.
+  const lessonEntry = game ? LIBRARY_LESSON_MAP[game.id] : null;
+  useEffect(() => {
+    if (!lessonEntry) return;
+    const profile = storage.getProfile();
+    const done = (profile.lessonsCompleted || []).includes(lessonEntry.lessonId);
+    setLessonMarked(done);
+  }, [game?.id]);
 
   useEffect(() => {
     setMoveIndex(0);
@@ -45,6 +57,17 @@ export default function GameDetail() {
     }
     if (autoPlay && game && moveIndex >= game.moves.length) setAutoPlay(false);
   }, [autoPlay, moveIndex, game, speed]);
+
+  function handleMarkComplete() {
+    if (!lessonEntry || lessonMarked) return;
+    const profile = storage.getProfile();
+    const completed = new Set(profile.lessonsCompleted || []);
+    if (!completed.has(lessonEntry.lessonId)) {
+      completed.add(lessonEntry.lessonId);
+      storage.saveProfile({ ...profile, lessonsCompleted: [...completed], xp: (profile.xp || 0) + lessonEntry.xp });
+    }
+    setLessonMarked(true);
+  }
 
   if (!game) {
     return (
@@ -116,6 +139,23 @@ export default function GameDetail() {
           <div className="mt-2 text-sm text-muted-foreground">
             {moveIndex === 0 ? 'Starting position' : `${moveNum}.${isWhite ? '' : '..'}${currentMove}`} · Move {moveIndex} of {game.moves.length}
           </div>
+
+          {lessonEntry && moveIndex >= game.moves.length && (
+            <div className="mt-4 w-full flex justify-center">
+              {lessonMarked ? (
+                <span className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-[#39FF14]/15 text-[#39FF14] border border-[#39FF14]/30">
+                  <CheckCircle2 className="w-4 h-4" /> Lesson Complete · XP Earned
+                </span>
+              ) : (
+                <button
+                  onClick={handleMarkComplete}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm bg-primary text-primary-foreground teal-glow-sm hover:opacity-90 transition-all"
+                >
+                  <CheckCircle2 className="w-4 h-4" /> Mark Lesson Complete
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-4">
