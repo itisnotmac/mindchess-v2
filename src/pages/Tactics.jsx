@@ -91,11 +91,18 @@ export default function Tactics() {
         const newStreak = streak + 1;
         setStreak(newStreak);
         setExplanation(puzzle.explanation);
+        // Update puzzle rating (Elo-style: K=32, win = 1)
+        const currentPuzzleRating = profile.puzzle_rating ?? 1200;
+        const puzzleRating = puzzle.rating ?? 1200;
+        const expected = 1 / (1 + Math.pow(10, (puzzleRating - currentPuzzleRating) / 400));
+        const newPuzzleRating = Math.max(100, Math.round(currentPuzzleRating + 32 * (1 - expected)));
         const updated = {
           ...profile,
           xp: (profile.xp || 0) + XP.PUZZLE_SOLVED,
           puzzlesSolved: (profile.puzzlesSolved || 0) + 1,
           puzzles_solved: (profile.puzzles_solved || 0) + 1,
+          total_puzzles: (profile.total_puzzles || 0) + 1,
+          puzzle_rating: newPuzzleRating,
           puzzle_streak: newStreak,
           longest_streak: Math.max(profile.longest_streak || 0, newStreak),
         };
@@ -107,9 +114,25 @@ export default function Tactics() {
       playSound('wrong');
       setFailed(true);
       setStreak(0);
-      const updated = { ...profile, puzzle_streak: 0 };
-      storage.saveProfile(updated);
-      setProfile(updated);
+      // Update puzzle rating (loss = 0) and attempt count — only once per puzzle (on first wrong move)
+      if (!failed) {
+        const currentPuzzleRating = profile.puzzle_rating ?? 1200;
+        const puzzleRating = puzzle.rating ?? 1200;
+        const expected = 1 / (1 + Math.pow(10, (puzzleRating - currentPuzzleRating) / 400));
+        const newPuzzleRating = Math.max(100, Math.round(currentPuzzleRating + 32 * (0 - expected)));
+        const updated = {
+          ...profile,
+          puzzle_streak: 0,
+          total_puzzles: (profile.total_puzzles || 0) + 1,
+          puzzle_rating: newPuzzleRating,
+        };
+        storage.saveProfile(updated);
+        setProfile(updated);
+      } else {
+        const updated = { ...profile, puzzle_streak: 0 };
+        storage.saveProfile(updated);
+        setProfile(updated);
+      }
       return false;
     }
   }, [status, puzzle, stepIndex, fen, profile, playOpponentResponse]);

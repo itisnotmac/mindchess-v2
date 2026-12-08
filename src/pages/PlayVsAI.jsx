@@ -102,11 +102,17 @@ export default function PlayVsAI() {
   const handleGameOver = (g, result) => {
     setGameResult(result);
     setPhase('gameover');
-    setEloChange(0);
-    // Persist game stats
+    // Persist game stats + ELO
     const p = storage.getProfile();
+    const currentElo = p.elo ?? 1200;
+    const aiDiff = DIFFICULTIES.find(d => d.value === difficulty);
+    const aiRating = aiDiff?.rating ?? 1200;
+    const newElo = Math.max(100, calcElo(currentElo, aiRating, result));
+    const delta = newElo - currentElo;
+    setEloChange(delta);
     const updatedProfile = {
       ...p,
+      elo: newElo,
       total_games: (p.total_games || 0) + 1,
       games_won: (p.games_won || 0) + (result === 'win' ? 1 : 0),
     };

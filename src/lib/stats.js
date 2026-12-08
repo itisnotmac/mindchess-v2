@@ -9,6 +9,7 @@ export const STAT_DEFS = [
     color: 'text-primary',
     tooltip: 'Your chess rating from games against the AI. Every result updates it. Everyone starts at 1200.',
     value: (p) => p.elo ?? 1200,
+    link: '/play',
   },
   {
     label: 'Puzzle Rating',
@@ -16,6 +17,7 @@ export const STAT_DEFS = [
     color: 'text-[#39FF14]',
     tooltip: 'Your tactics rating from the Tactics Trainer. Solving harder puzzles raises it faster.',
     value: (p) => p.puzzle_rating ?? 1200,
+    link: '/tactics',
   },
   {
     label: 'Current Streak',
@@ -23,6 +25,7 @@ export const STAT_DEFS = [
     color: 'text-[#FFB300]',
     tooltip: 'Puzzles you have solved correctly in a row right now. One miss resets it to zero.',
     value: (p) => p.puzzle_streak ?? 0,
+    link: '/tactics',
   },
   {
     label: 'Longest Streak',
@@ -30,6 +33,7 @@ export const STAT_DEFS = [
     color: 'text-[#FF8A3D]',
     tooltip: 'Your all-time record for consecutive puzzles solved without a miss.',
     value: (p) => p.longest_streak ?? 0,
+    link: '/tactics',
   },
   {
     label: 'Games Played',
@@ -37,6 +41,7 @@ export const STAT_DEFS = [
     color: 'text-[#A78BFA]',
     tooltip: 'Total games you have played against the AI.',
     value: (p) => p.total_games ?? 0,
+    link: '/play',
   },
   {
     label: 'Puzzles Solved',
@@ -44,6 +49,7 @@ export const STAT_DEFS = [
     color: 'text-destructive',
     tooltip: 'Total puzzles you have solved in the Tactics Trainer.',
     value: (p) => p.puzzles_solved ?? 0,
+    link: '/tactics',
   },
   {
     label: 'Puzzle Accuracy',
@@ -51,6 +57,7 @@ export const STAT_DEFS = [
     color: 'text-primary',
     tooltip: 'Share of attempted puzzles you have solved correctly.',
     value: (p) => (p.total_puzzles > 0 ? `${Math.round((p.puzzles_solved / p.total_puzzles) * 100)}%` : '—'),
+    link: '/tactics',
   },
   {
     label: 'Win Rate',
@@ -58,5 +65,6 @@ export const STAT_DEFS = [
     color: 'text-[#39FF14]',
     tooltip: 'Share of your AI games that you have won.',
     value: (p) => (p.total_games > 0 ? `${Math.round((p.games_won / p.total_games) * 100)}%` : '—'),
+    link: '/play',
   },
 ];
