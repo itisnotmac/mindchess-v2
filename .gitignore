@@ -35,3 +35,7 @@ base44/.app.jsonc
 # Firebase Android config — contains project keys, never commit
 google-services.json
 **/google-services.json
+
+# Local-only credentials and tool state — never commit
+RevenueCatServiceAccountJSON/
+.firebase/
