@@ -3,6 +3,8 @@
  * All user progress lives on-device. No server, no login required.
  */
 
+import { scheduleCloudSave, clearCloudSave } from '@/lib/playGames';
+
 const KEYS = {
   profile: 'mc_profile',
   unlocked: 'mc_unlocked',
@@ -61,6 +63,7 @@ export const storage = {
 
   saveProfile(profile) {
     this.set('profile', profile);
+    scheduleCloudSave();
   },
 
   /**
@@ -73,6 +76,7 @@ export const storage = {
     // Keep only the most recent MAX_SAVED_GAMES games
     if (games.length > MAX_SAVED_GAMES) games.splice(MAX_SAVED_GAMES);
     try { localStorage.setItem(KEYS.games, JSON.stringify(games)); } catch { /* storage full */ }
+    scheduleCloudSave();
   },
 
   /** Returns all saved games, newest first. */
@@ -104,6 +108,7 @@ export const storage = {
    * delete call will go (delete Firestore doc + Auth account).
    */
   deleteAllData() {
+    clearCloudSave();
     ALL_APP_KEYS.forEach((k) => {
       try { localStorage.removeItem(k); } catch { /* ignore */ }
     });

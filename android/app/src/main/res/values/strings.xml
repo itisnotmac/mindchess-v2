@@ -4,4 +4,6 @@
     <string name="title_activity_main">mindchess</string>
     <string name="package_name">io.mindchess.app</string>
     <string name="custom_url_scheme">io.mindchess.app</string>
+    <!-- Play Games Services project id (Play Console > Play Games Services > Configuration). Not a secret. -->
+    <string translatable="false" name="game_services_project_id">137604883976</string>
 </resources>
