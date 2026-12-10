@@ -1,7 +1,7 @@
 import { useRoomBackground } from '../hooks/useRoomBackground';
 
 const EFFECTIVE_DATE = 'November 20, 2025';
-const CONTACT_EMAIL = 'mindchessgame@gmail.com';
+const CONTACT_EMAIL = 'support@reelchess.org';
 const APP_NAME = 'Mind Chess';
 const APP_ID = 'io.mindchess.app';
 const WEBSITE = 'mindchess.study';

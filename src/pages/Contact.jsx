@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Send } from 'lucide-react';
 
-const CONTACT_EMAIL = 'mindchessgame@gmail.com';
+const CONTACT_EMAIL = 'support@reelchess.org';
 
 export default function Contact() {
   const [name, setName] = useState('');

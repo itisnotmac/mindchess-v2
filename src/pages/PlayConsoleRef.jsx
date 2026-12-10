@@ -8,7 +8,7 @@ const APP = {
   name: 'Mind Chess',
   packageId: 'io.mindchess.app',
   website: 'mindchess.study',
-  email: 'mindchessgame@gmail.com',
+  email: 'support@reelchess.org',
   privacyUrl: 'https://mindchess.study/privacy',
   termsUrl: 'https://mindchess.study/terms',
 };
