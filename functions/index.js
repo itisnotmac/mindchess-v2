@@ -1,7 +1,8 @@
-const { onDocumentDeleted } = require('firebase-functions/v2/firestore');
-const { auth } = require('firebase-functions/v2');
+// Auth user-deletion triggers only exist in the 1st-gen API (v2 has no `auth`
+// export), so this function must use firebase-functions/v1.
+const { auth } = require('firebase-functions/v1');
 const { initializeApp } = require('firebase-admin/app');
-const { getFirestore, FieldPath } = require('firebase-admin/firestore');
+const { getFirestore } = require('firebase-admin/firestore');
 
 initializeApp();
 
