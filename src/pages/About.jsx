@@ -1,13 +1,25 @@
 import { useRoomBackground } from '@/hooks/useRoomBackground';
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Crown, Sparkles } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 
-// Bump this in sync with versionCode / versionName in android/app/build.gradle
-// so the About screen always matches what's installed.
-const APP_VERSION = '1.1 (11)';
+// Shown only outside the native app (browser/dev). Inside the app the real
+// versionName/versionCode from android/app/build.gradle is read at runtime,
+// so this never needs to be bumped for a release.
+const WEB_FALLBACK_VERSION = 'web';
 
 export default function About() {
   useRoomBackground('room-forge');
+  const [appVersion, setAppVersion] = useState(WEB_FALLBACK_VERSION);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    import('@capacitor/app')
+      .then(({ App }) => App.getInfo())
+      .then((info) => setAppVersion(`${info.version} (${info.build})`))
+      .catch(() => {});
+  }, []);
+
   return (
     <div className="p-6 md:p-10 max-w-3xl mx-auto">
       <div className="flex items-center gap-3 mb-6">
@@ -67,7 +79,7 @@ export default function About() {
           <Sparkles className="w-4 h-4 text-primary" />
           <span>From the team behind Reel Chess — Let's Chess!</span>
         </div>
-        <span className="text-xs text-muted-foreground/50 font-mono">v{APP_VERSION}</span>
+        <span className="text-xs text-muted-foreground/50 font-mono">v{appVersion}</span>
       </div>
     </div>
   );
