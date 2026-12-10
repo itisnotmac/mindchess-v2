@@ -42,7 +42,7 @@ export const STAGES = [
       { id: 's1', title: 'Build a repertoire', concept: 'Two openings you actually understand beats twenty you don\'t.', task: 'Master one opening for White and one for Black in the Explorer.', to: '/openings', module: 'openings', xp: 150 },
       { id: 's2', title: 'Endgame technique', concept: 'K+R, K+Q, and pawn promotion — the must-know finishes.', task: 'Drill 3 endgame studies in the Endgame Lab.', to: '/endgames', module: 'endgames', xp: 150 },
       { id: 's3', title: 'Légal\'s combination', concept: 'Development and a queen sacrifice for mate.', task: 'Study Légal\'s Mate in the Library.', to: '/library/legal-trap', module: 'library', xp: 150 },
-      { id: 's4', title: 'Review your own play', concept: 'Improvement comes from finding your own mistakes.', task: 'Play a game vs Intermediate AI, then Analyze it.', to: '/play', module: 'play', xp: 200 },
+      { id: 's4', title: 'Review your own play', concept: 'Improvement comes from finding your own mistakes.', task: 'Play a game vs Getting Serious (or a tougher opponent), then Analyze it.', to: '/play', module: 'play', xp: 200 },
     ],
   },
   {
@@ -54,7 +54,7 @@ export const STAGES = [
       { id: 'c2', title: 'Sharper openings', concept: 'The Sicilian — dynamic, asymmetric, competitive.', task: 'Explore the Sicilian Defense in the Opening Explorer.', to: '/openings', module: 'openings', xp: 200 },
       { id: 'c3', title: 'Master endgames', concept: 'Convert small advantages into full points.', task: 'Drill a complex endgame study to a win.', to: '/endgames', module: 'endgames', xp: 200 },
       { id: 'c4', title: 'Analyze like a master', concept: 'Use the engine review on a real master game.', task: 'Load the Opera Game PGN into Analyze My Game and review it.', to: '/analyze', module: 'analyze', xp: 200 },
-      { id: 'c5', title: 'Consistency', concept: 'Skill under pressure comes from repetition.', task: 'Play 3 games at Advanced AI and review each one.', to: '/play', module: 'play', xp: 250 },
+      { id: 'c5', title: 'Consistency', concept: 'Skill under pressure comes from repetition.', task: 'Play 3 games vs Brick Top (or tougher) and review each one.', to: '/play', module: 'play', xp: 250 },
     ],
   },
 ];
@@ -114,8 +114,8 @@ export function checkLesson(lessonId, profile, games) {
     case 's2': return puzzlesSolved >= 12;                          // endgame drills proxy
     case 's3': return totalGames >= 5 || (profile?.lessonsCompleted || []).includes('s3'); // library study or manual mark
     case 's4': {
-      // "Play intermediate AI and analyze it"
-      const hasIntermediateGame = games.some(g => g.aiLevel === 'intermediate' || g.aiLevel === 'hard');
+      // "Play Getting Serious (intermediate) or tougher and analyze it"
+      const hasIntermediateGame = games.some(g => ['intermediate', 'advanced', 'master'].includes(g.aiLevel));
       return hasIntermediateGame;
     }
 
@@ -128,8 +128,8 @@ export function checkLesson(lessonId, profile, games) {
       return games.length >= 1 || (profile?.lessonsCompleted || []).includes('c4');
     }
     case 'c5': {
-      // Played 3 games at advanced AI
-      const advancedGames = games.filter(g => g.aiLevel === 'hard');
+      // Played 3 games at Brick Top (advanced) or Final Boss (master)
+      const advancedGames = games.filter(g => ['advanced', 'master'].includes(g.aiLevel));
       return advancedGames.length >= 3;
     }
 

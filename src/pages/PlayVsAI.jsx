@@ -1,5 +1,5 @@
 import { useRoomBackground } from '@/hooks/useRoomBackground';
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { getCommentary } from '@/lib/commentary';
 import ChessBoard from '@/components/chess/ChessBoard';
 import { createGame, makeMove, getFen, getTurn, isCheckmate, isDraw, isStalemate, isCheck, isGameOver, getAIMoveAsync } from '@/lib/chessEngine';
@@ -10,6 +10,15 @@ import LevelGate from '@/components/LevelGate';
 import { isPremium, syncPremiumStatus } from '@/lib/premium';
 import { Gamepad2, RotateCcw, ArrowLeft, Bot, Loader2, Lock, Trophy, Skull, Handshake, TrendingUp, TrendingDown, Minus, ChevronRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import {
+  AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogFooter,
+  AlertDialogTitle, AlertDialogDescription, AlertDialogAction, AlertDialogCancel,
+} from '@/components/ui/alert-dialog';
+
+// Resigning only counts as a completed game (a loss, saved to history so it can be
+// analyzed) once this many full moves have been played. Earlier resigns just abandon
+// the game, so completions can't be farmed.
+const RESIGN_MIN_MOVES = 30;
 
 const DIFFICULTIES = [
   { value: 'beginner',      label: 'Yellow Belt',      rating: 800,  desc: 'Random moves',  premium: false },
@@ -38,6 +47,9 @@ export default function PlayVsAI() {
   const [gameResult, setGameResult] = useState(null);
   const [eloChange, setEloChange] = useState(0);
   const [profile, setProfile] = useState(null);
+  const [confirmResign, setConfirmResign] = useState(false);
+  const phaseRef = useRef(phase);
+  useEffect(() => { phaseRef.current = phase; }, [phase]);
   const navigate = useNavigate();
 
   const game = useMemo(() => createGame(fen), [fen]);
@@ -83,14 +95,16 @@ export default function PlayVsAI() {
     setIsAIThinking(true);
     const g = createGame(currentFen);
     const aiMove = await getAIMoveAsync(g, diff);
+    // The player may have resigned or left the game while the AI was thinking.
+    if (phaseRef.current !== 'playing') { setIsAIThinking(false); return; }
     if (aiMove) {
       makeMove(g, aiMove.from, aiMove.to, aiMove.promotion);
       const newFen = g.fen();
       setFen(newFen);
       setLastMove({ from: aiMove.from, to: aiMove.to });
       setMoves(prev => [...prev, aiMove.san]);
-      if (g.isCheckmate()) { playSound('checkmate'); handleGameOver(g, 'loss'); }
-      else if (g.isDraw() || g.isStalemate()) { playSound('check'); handleGameOver(g, 'draw'); }
+      if (g.isCheckmate()) { playSound('checkmate'); handleGameOver(g, 'loss', [...currentMoves, aiMove.san]); }
+      else if (g.isDraw() || g.isStalemate()) { playSound('check'); handleGameOver(g, 'draw', [...currentMoves, aiMove.san]); }
       else if (g.isCheck()) playSound('check');
       else if (aiMove.flags && (aiMove.flags.includes('c') || aiMove.flags.includes('e'))) playSound('capture');
       else playSound('move');
@@ -99,7 +113,7 @@ export default function PlayVsAI() {
     setIsAIThinking(false);
   };
 
-  const handleGameOver = (g, result) => {
+  const handleGameOver = (g, result, finalMoves) => {
     setGameResult(result);
     setPhase('gameover');
     // Persist game stats + ELO
@@ -120,7 +134,9 @@ export default function PlayVsAI() {
     setProfile(updatedProfile);
 
     // Build PGN and save to game history so it can be re-analyzed any time
-    const currentMoves = g.history ? g.history() : moves;
+    // `g` is rebuilt from a FEN every move, so g.history() only holds the last move.
+    // Always use the full SAN list passed in by the caller.
+    const currentMoves = finalMoves;
     let resultStr = '1/2-1/2';
     if (result === 'win') resultStr = playerColor === 'white' ? '1-0' : '0-1';
     else if (result === 'loss') resultStr = playerColor === 'white' ? '0-1' : '1-0';
@@ -143,8 +159,8 @@ export default function PlayVsAI() {
     setLastMove({ from, to });
     const newMoves = [...moves, move.san];
     setMoves(newMoves);
-    if (g.isCheckmate()) { playSound('checkmate'); handleGameOver(g, 'win'); }
-    else if (g.isDraw() || g.isStalemate()) { playSound('check'); handleGameOver(g, 'draw'); }
+    if (g.isCheckmate()) { playSound('checkmate'); handleGameOver(g, 'win', newMoves); }
+    else if (g.isDraw() || g.isStalemate()) { playSound('check'); handleGameOver(g, 'draw', newMoves); }
     else if (g.isCheck()) playSound('check');
     else if (move.captured) playSound('capture');
     else playSound('move');
@@ -153,6 +169,16 @@ export default function PlayVsAI() {
       setTimeout(() => makeAIMove(newFen, difficulty, newMoves), 300);
     }
     return true;
+  };
+
+  const handleResign = () => {
+    setConfirmResign(false);
+    if (Math.floor(moves.length / 2) >= RESIGN_MIN_MOVES) {
+      playSound('move');
+      handleGameOver(game, 'loss', moves);
+    } else {
+      setPhase('setup'); // too short to count: abandon without recording
+    }
   };
 
   const analyzeGame = () => {
@@ -270,12 +296,29 @@ export default function PlayVsAI() {
           </div>
 
           {phase === 'playing' && (
-            <button onClick={() => setPhase('setup')} className="w-full flex items-center justify-center gap-2 py-2 text-sm text-muted-foreground hover:text-foreground border border-border rounded-lg">
+            <button onClick={() => setConfirmResign(true)} className="w-full flex items-center justify-center gap-2 py-2 text-sm text-muted-foreground hover:text-foreground border border-border rounded-lg">
               <RotateCcw className="w-4 h-4" /> Resign
             </button>
           )}
         </div>
       </div>
+
+      <AlertDialog open={confirmResign} onOpenChange={setConfirmResign}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Resign this game?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {Math.floor(moves.length / 2) >= RESIGN_MIN_MOVES
+                ? 'This counts as a loss. The game is saved to your history so you can analyze it.'
+                : `Games resigned before move ${RESIGN_MIN_MOVES} don't count and aren't saved. You've played ${Math.floor(moves.length / 2)} so far.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction onClick={handleResign}>Resign</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {phase === 'gameover' && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4" style={{ backdropFilter: 'blur(4px)' }}>

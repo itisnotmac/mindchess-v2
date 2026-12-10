@@ -206,7 +206,7 @@ Include an explanation entry for EVERY key moment listed above. Use the ply numb
   if (phase === 'input') {
     const RESULT_LABEL = { win: 'Win', loss: 'Loss', draw: 'Draw' };
     const RESULT_COLOR = { win: 'text-[#39FF14]', loss: 'text-destructive', draw: 'text-[#FFB300]' };
-    const AI_LABEL = { easy: 'Beginner', intermediate: 'Intermediate', hard: 'Advanced' };
+    const AI_LABEL = { beginner: 'Yellow Belt', easy: 'Tough Guy', intermediate: 'Getting Serious', advanced: 'Brick Top', master: 'Final Boss' };
 
     return (
       <div className="p-6 md:p-8 max-w-2xl mx-auto">
