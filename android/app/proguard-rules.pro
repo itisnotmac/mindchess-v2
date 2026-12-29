@@ -1,21 +1,34 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# --- mindChess R8 / ProGuard rules ---------------------------------------------
+# Capacitor finds plugins and their @PluginMethod methods through reflection,
+# so the plugin classes (including our own) and the bridge must not be renamed
+# or stripped.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep line numbers so Crashlytics stack traces stay readable (the Crashlytics
+# Gradle plugin uploads the R8 mapping file to de-obfuscate them).
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Our own app classes: MainActivity, LocalNotifPlugin, PlayGamesPlugin, receivers.
+-keep class io.mindchess.app.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Capacitor core + plugins
+-keep class com.getcapacitor.** { *; }
+-dontwarn com.getcapacitor.**
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * {
+    @com.getcapacitor.annotation.PermissionCallback <methods>;
+    @com.getcapacitor.annotation.ActivityCallback <methods>;
+    @com.getcapacitor.PluginMethod public <methods>;
+}
+
+# JavaScript bridge methods called from the WebView
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+
+# Cordova compatibility layer (capacitor-cordova-android-plugins)
+-keep class org.apache.cordova.** { *; }
+-dontwarn org.apache.cordova.**
+
+# RevenueCat Purchases (Capacitor plugin + SDK)
+-keep class com.revenuecat.** { *; }
+-dontwarn com.revenuecat.**

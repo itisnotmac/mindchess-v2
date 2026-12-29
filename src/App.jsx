@@ -20,7 +20,6 @@ import Contact from '@/pages/Contact';
 import PrivacyPolicy from '@/pages/PrivacyPolicy';
 import TermsAndConditions from '@/pages/TermsAndConditions';
 import Settings from '@/pages/Settings';
-import PlayConsoleRef from '@/pages/PlayConsoleRef';
 import GameLibrary from '@/pages/GameLibrary';
 import GameDetail from '@/pages/GameDetail';
 import AnalyzeGame from '@/pages/AnalyzeGame';
@@ -137,8 +136,6 @@ function AppRoutes() {
       </Route>
 
       <Route path="*" element={<PageNotFound />} />
-      {/* Dev-only reference page — not linked in any user-facing nav */}
-      <Route path="/dev/play-console-ref" element={<PlayConsoleRef />} />
     </Routes>
   );
 }

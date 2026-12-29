@@ -84,7 +84,6 @@ export async function scheduleDailyReminder() {
       body:    msg.body,
       delayMs: delayMs,
     });
-    console.log('[notifications] Daily reminder scheduled in', HOURS_AFTER_LOGIN, 'hours');
   } catch (err) {
     console.warn('[notifications] Failed to schedule daily reminder:', err);
   }

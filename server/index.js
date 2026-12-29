@@ -18,6 +18,9 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import Anthropic from '@anthropic-ai/sdk';
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { createPremiumGuard } from './auth.js';
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -83,7 +86,7 @@ app.use(cors({
     cb(new Error(`CORS: origin '${origin}' not allowed`));
   },
   methods: ['POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 // Rate limit: 60 requests per minute per IP
@@ -94,6 +97,21 @@ app.use('/api', rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many requests — slow down!' },
 }));
+
+// ── Premium guard ─────────────────────────────────────────────────────────────
+// Only signed-in users who own the Master's Vault may call /api/chat.
+const REQUIRE_PREMIUM = (process.env.REQUIRE_PREMIUM || 'true').toLowerCase() !== 'false';
+initializeApp({ projectId: process.env.FIREBASE_PROJECT_ID || 'mindchess1126' });
+const requirePremium = createPremiumGuard({
+  verifyIdToken: (t) => getAuth().verifyIdToken(t),
+  rcSecretKey: process.env.RC_SECRET_API_KEY,
+  entitlementId: process.env.RC_ENTITLEMENT_ID || 'premium',
+  enabled: REQUIRE_PREMIUM,
+});
+if (REQUIRE_PREMIUM && !process.env.RC_SECRET_API_KEY) {
+  console.error('⚠️  RC_SECRET_API_KEY is not set — every AI request will be refused until it is.');
+}
+if (!REQUIRE_PREMIUM) console.warn('⚠️  REQUIRE_PREMIUM=false — premium check is OFF.');
 
 // ── Health check ──────────────────────────────────────────────────────────────
 
@@ -150,7 +168,7 @@ async function callAnthropic(messages, system) {
 
 // ── POST /api/chat ────────────────────────────────────────────────────────────
 
-app.post('/api/chat', async (req, res) => {
+app.post('/api/chat', requirePremium, async (req, res) => {
   try {
     const { prompt, messages, system } = req.body;
 

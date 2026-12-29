@@ -110,8 +110,8 @@ export default function TermsAndConditions() {
           <section>
             <h2 className="text-white font-semibold text-base mb-2">7. Children</h2>
             <p>
-              {APP_NAME} is suitable for users of all ages. We do not knowingly collect personal
-              information from anyone. All user data is stored locally on your device. See our{' '}
+              {APP_NAME} is not directed at children under 13, and we do not knowingly collect
+              personal information from children under 13. See our{' '}
               <a href="/privacy" className="text-amber-300 underline">Privacy Policy</a> for
               more information.
             </p>

@@ -88,3 +88,17 @@ Using `claude-haiku-4-5`:
 - ~500 tokens per AI coach message (in + out)
 - 1,000 messages/day ≈ **$0.13/day** ≈ **$4/month**
 - Very manageable even at scale — add rate limiting or a token budget if needed
+
+
+## Premium enforcement (required env vars)
+
+`/api/chat` only serves signed-in users who own the Master's Vault.
+
+| Variable | Value |
+|---|---|
+| `GEMINI_API_KEY` | your Gemini key (already set) |
+| `RC_SECRET_API_KEY` | RevenueCat **secret** API key (`sk_...`, read access to customer info). Server only; never put it in the app. |
+| `FIREBASE_PROJECT_ID` | `mindchess1126` (this is also the default) |
+| `REQUIRE_PREMIUM` | leave unset. `false` turns the check off (emergency only). |
+
+Deploy from this repo (`itisnotmac/mindchess-v2`) with the Railway service **Root Directory** set to `server`.
