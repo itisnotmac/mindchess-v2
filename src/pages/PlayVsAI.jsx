@@ -3,6 +3,7 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { getCommentary } from '@/lib/commentary';
 import ChessBoard from '@/components/chess/ChessBoard';
 import { createGame, makeMove, getFen, getTurn, isCheckmate, isDraw, isStalemate, isCheck, isGameOver, getAIMoveAsync } from '@/lib/chessEngine';
+import { bareKingLimitReached } from '@/lib/bareKing';
 import { playSound } from '@/lib/sound';
 import { storage } from '@/lib/storage';
 import { getLevelForXP, canAccess } from '@/lib/progression';
@@ -113,6 +114,9 @@ export default function PlayVsAI() {
       setMoves(prev => [...prev, aiMove.san]);
       if (g.isCheckmate()) { playSound('checkmate'); handleGameOver(g, 'loss', [...currentMoves, aiMove.san]); }
       else if (g.isDraw() || g.isStalemate()) { playSound('check'); handleGameOver(g, 'draw', [...currentMoves, aiMove.san]); }
+      else if (bareKingLimitReached([...currentMoves, aiMove.san], playerColor === 'white' ? 'w' : 'b')) {
+        playSound('checkmate'); handleGameOver(g, 'loss', [...currentMoves, aiMove.san]);
+      }
       else if (g.isCheck()) playSound('check');
       else if (aiMove.flags && (aiMove.flags.includes('c') || aiMove.flags.includes('e'))) playSound('capture');
       else playSound('move');

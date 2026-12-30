@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { isBareKing, canForceMate, getFinishingMove } from './bareKing';
 
 const PIECE_VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
 
@@ -225,6 +226,12 @@ export function getAIMove(game, difficulty) {
   const moves = game.moves({ verbose: true });
   if (moves.length === 0) return null;
 
+  // Opponent is down to a lone king: every level plays to finish the game.
+  const me = game.turn();
+  if (isBareKing(game, me === 'w' ? 'b' : 'w') && canForceMate(game, me)) {
+    return getFinishingMove(game) || moves[0];
+  }
+
   // Beginner: fully random, mild capture preference
   if (difficulty === 'beginner') {
     const captures = moves.filter(m => m.flags.includes('c') || m.flags.includes('e'));
@@ -265,7 +272,9 @@ export function getAIMove(game, difficulty) {
 export function getAIMoveAsync(game, difficulty) {
   return new Promise((resolve) => {
     setTimeout(() => {
-      const gameCopy = createGame(getFen(game));
+      // Copy with history, so the AI can see a repetition coming.
+      const gameCopy = createGame();
+      gameCopy.loadPgn(game.pgn());
       resolve(getAIMove(gameCopy, difficulty));
     }, 50);
   });
