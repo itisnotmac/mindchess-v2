@@ -42,6 +42,19 @@ async function postChat(body) {
   return data.content ?? data.result ?? '';
 }
 
+/** Flag an AI reply so the developer can review it. */
+export async function reportAIReply({ source, reply, prompt }) {
+  const user = auth.currentUser;
+  if (!user) throw new Error(ERROR_MESSAGES.sign_in_required);
+  const token = await user.getIdToken();
+  const res = await fetch(`${AI_BASE}/api/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ source, reply, prompt }),
+  });
+  if (!res.ok) throw new Error('report_failed');
+}
+
 /**
  * Send a prompt to the AI proxy and get a text response back.
  * @param {string} prompt - The user/game prompt

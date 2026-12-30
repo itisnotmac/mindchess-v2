@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { invokeAIChat } from '@/lib/aiClient';
 import { X, Send, Bot } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import ReportButton from '@/components/ReportButton';
 import { isPremium } from '@/lib/premium';
 import { useNavigate } from 'react-router-dom';
 
@@ -70,7 +71,7 @@ export default function AIChatPanel({ open, onClose }) {
             <div className="text-5xl">♟️</div>
             <h2 className="text-xl font-black text-white">Premium Feature</h2>
             <p className="text-gray-400 text-sm max-w-xs">
-              The Chess God awaits. Upgrade to Premium to unlock unlimited AI coaching.
+              The Chess God awaits. Upgrade to Premium to unlock AI coaching.
             </p>
             <button
               onClick={() => { onClose(); navigate('/upgrade'); }}
@@ -115,6 +116,9 @@ return (
                       <ReactMarkdown>{msg.content}</ReactMarkdown>
                     </div>
                   : <p className="text-sm">{msg.content}</p>}
+                {/* not on the built-in greeting or error messages */}
+                {msg.role === 'assistant' && i > 0 && !msg.content.startsWith('Error: ') &&
+                  <ReportButton source="coach" reply={msg.content} prompt={messages[i - 1]?.content} />}
               </div>
             </div>
           ))}

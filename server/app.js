@@ -21,7 +21,9 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import Anthropic from '@anthropic-ai/sdk';
 import { initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
+import { getFirestore } from 'firebase-admin/firestore';
 import { createPremiumGuard } from './auth.js';
+import { createReportHandler } from './report.js';
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
@@ -118,6 +120,13 @@ if (REQUIRE_PREMIUM && !process.env.RC_SECRET_API_KEY) {
   console.error('⚠️  RC_SECRET_API_KEY is not set — every AI request will be refused until it is.');
 }
 if (!REQUIRE_PREMIUM) console.warn('⚠️  REQUIRE_PREMIUM=false — premium check is OFF.');
+
+// ── POST /api/report ──────────────────────────────────────────────────────────
+// Any signed-in player can flag an AI reply.
+app.post('/api/report', createReportHandler({
+  verifyIdToken: (t) => getAuth().verifyIdToken(t),
+  saveReport: (report) => getFirestore().collection('aiReports').add(report),
+}));
 
 // ── Health check ──────────────────────────────────────────────────────────────
 

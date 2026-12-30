@@ -7,6 +7,7 @@ import { createGame, makeSanMove, getBestMove, evaluatePosition, loadPgnGame } f
 import EvalChart from '@/components/chess/EvalChart';
 import { Microscope, Loader2, ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Wand2, AlertTriangle, History, ChevronDown } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import ReportButton from '@/components/ReportButton';
 import ReadAloudButton from '@/components/ReadAloudButton';
 import MobileSelect from '@/components/MobileSelect';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -368,6 +369,14 @@ Include an explanation entry for EVERY key moment listed above. Use the ply numb
               <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Writing your review…</div>
             ) : (
               <div className="text-sm prose prose-invert prose-sm max-w-none [&_p]:my-1.5 [&_strong]:text-primary"><ReactMarkdown>{narrative}</ReactMarkdown></div>
+            )}
+            {!narrativeLoading && narrative && !narrative.startsWith('Could not generate') && (
+              <ReportButton
+                key={narrative}
+                source="analysis"
+                reply={[narrative, ...a.keyMoments.map(m => m.explanation).filter(Boolean)].join('\n')}
+                prompt={pgn}
+              />
             )}
           </div>
 

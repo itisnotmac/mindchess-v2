@@ -17,6 +17,7 @@ initializeApp();
  *   - usernames/{key}                    (username reservation)
  *   - userPurchases/{uid}/items/*        (purchase records subcollection)
  *   - gameHistory/* where user_id == uid (game records)
+ *   - aiReports/* where uid == uid       (reported AI replies)
  *
  * The client-side deleteAccount() already removes users/{uid} and
  * usernames/{key} before deleting the Auth account, so those deletes
@@ -49,6 +50,12 @@ exports.onUserDeleted = auth.user().onDelete(async (user) => {
     .where('user_id', '==', uid)
     .get();
   historySnap.forEach(doc => batch.delete(doc.ref));
+
+  // 5. AI replies this user reported
+  const reportSnap = await db.collection('aiReports')
+    .where('uid', '==', uid)
+    .get();
+  reportSnap.forEach(doc => batch.delete(doc.ref));
 
   await batch.commit();
 
