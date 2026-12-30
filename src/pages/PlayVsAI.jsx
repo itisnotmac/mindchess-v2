@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react'
 import { getCommentary } from '@/lib/commentary';
 import ChessBoard from '@/components/chess/ChessBoard';
 import { createGame, makeMove, getFen, getTurn, isCheckmate, isDraw, isStalemate, isCheck, isGameOver, getAIMoveAsync } from '@/lib/chessEngine';
-import { bareKingLimitReached } from '@/lib/bareKing';
+import { shouldOfferResign } from '@/lib/bareKing';
 import { playSound } from '@/lib/sound';
 import { storage } from '@/lib/storage';
 import { getLevelForXP, canAccess } from '@/lib/progression';
@@ -57,6 +57,7 @@ export default function PlayVsAI() {
   const [eloChange, setEloChange] = useState(0);
   const [profile, setProfile] = useState(null);
   const [confirmResign, setConfirmResign] = useState(false);
+  const [offerResign, setOfferResign] = useState(false); // long lone-king ending
   const phaseRef = useRef(phase);
   useEffect(() => { phaseRef.current = phase; }, [phase]);
   const navigate = useNavigate();
@@ -114,13 +115,13 @@ export default function PlayVsAI() {
       setMoves(prev => [...prev, aiMove.san]);
       if (g.isCheckmate()) { playSound('checkmate'); handleGameOver(g, 'loss', [...currentMoves, aiMove.san]); }
       else if (g.isDraw() || g.isStalemate()) { playSound('check'); handleGameOver(g, 'draw', [...currentMoves, aiMove.san]); }
-      else if (bareKingLimitReached([...currentMoves, aiMove.san], playerColor === 'white' ? 'w' : 'b')) {
-        playSound('checkmate'); handleGameOver(g, 'loss', [...currentMoves, aiMove.san]);
-      }
       else if (g.isCheck()) playSound('check');
       else if (aiMove.flags && (aiMove.flags.includes('c') || aiMove.flags.includes('e'))) playSound('capture');
       else playSound('move');
       fetchCommentary(newFen, [...currentMoves, aiMove.san], aiMove.san);
+      if (!g.isGameOver() && shouldOfferResign([...currentMoves, aiMove.san], playerColor === 'white' ? 'w' : 'b')) {
+        setOfferResign(true);
+      }
     }
     setIsAIThinking(false);
   };
@@ -314,6 +315,21 @@ export default function PlayVsAI() {
           )}
         </div>
       </div>
+
+      <AlertDialog open={offerResign} onOpenChange={setOfferResign}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Would you like to resign?</AlertDialogTitle>
+            <AlertDialogDescription>
+              You're down to a lone king. Resigning counts as a loss, and the game is saved to your history.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { playSound('move'); handleGameOver(game, 'loss', moves); }}>Resign</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmResign} onOpenChange={setConfirmResign}>
         <AlertDialogContent>

@@ -1,11 +1,13 @@
 /**
  * bareKing.js — makes sure a game ends once one side is down to a lone king.
- * Every AI level switches to finishing play, and a move limit backs that up.
+ * Every AI level switches to finishing play; if it still drags on, the player is offered to resign.
  */
 import { Chess } from 'chess.js';
 
-/** AI moves allowed against a lone king before the game is scored as a loss. */
+/** AI moves against a lone king before the player is asked about resigning. */
 export const BARE_KING_MOVE_LIMIT = 40;
+/** If they play on, ask again after this many more AI moves. */
+export const ASK_AGAIN_EVERY = 10;
 
 const VALUES = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const MATE = 1e6;
@@ -85,8 +87,8 @@ export function getFinishingMove(game) {
   return bestMove;
 }
 
-/** True once the AI has had BARE_KING_MOVE_LIMIT moves against a lone player king. */
-export function bareKingLimitReached(sanMoves, playerColor) {
+/** True when the AI has just reached the limit, and every few moves after that. */
+export function shouldOfferResign(sanMoves, playerColor) {
   const game = new Chess();
   let aiMoves = 0;
   let bare = false;
@@ -95,6 +97,7 @@ export function bareKingLimitReached(sanMoves, playerColor) {
     if (bare && move.color !== playerColor) aiMoves += 1;
     bare = bare || isBareKing(game, playerColor);
   }
-  return bare && aiMoves >= BARE_KING_MOVE_LIMIT
+  const over = aiMoves - BARE_KING_MOVE_LIMIT;
+  return bare && over >= 0 && over % ASK_AGAIN_EVERY === 0
     && canForceMate(game, playerColor === 'w' ? 'b' : 'w');
 }
