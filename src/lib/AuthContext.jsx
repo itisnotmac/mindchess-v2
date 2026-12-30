@@ -19,6 +19,7 @@ import {
 import { auth, db } from './firebase';
 import { Filter } from 'bad-words';
 import { configureRevenueCat } from './premium';
+import { startSync, stopSync, deleteCloudProgress } from './cloudSync';
 import { scheduleDailyReminder } from './notifications';
 
 const filter = new Filter();
@@ -56,10 +57,13 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(undefined); // undefined = still loading, null = logged out
   const [premiumReady, setPremiumReady] = useState(false); // true once RC sync completes
 
+  const [syncedUid, setSyncedUid] = useState(null); // whose progress has been restored
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser ?? null);
       if (firebaseUser) {
+        startSync(firebaseUser.uid).finally(() => setSyncedUid(firebaseUser.uid));
         // Await RC configure + sync before flagging ready so isPremium() is accurate.
         configureRevenueCat(firebaseUser.uid).finally(() => setPremiumReady(true));
         // Schedule a daily reminder 4 hours from now (fires every 24 h thereafter).
@@ -119,6 +123,8 @@ export function AuthProvider({ children }) {
   }
 
   async function logOut() {
+    await stopSync();
+    setSyncedUid(null);
     await signOut(auth);
   }
 
@@ -131,6 +137,8 @@ export function AuthProvider({ children }) {
     const credential = EmailAuthProvider.credential(user.email, password);
     await reauthenticateWithCredential(user, credential);
 
+    await deleteCloudProgress(user.uid);
+
     // Free up the username slot
     if (user.displayName) {
       await deleteDoc(doc(db, 'usernames', usernameKey(user.displayName)));
@@ -142,7 +150,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, premiumReady, signUp, signIn, logOut, deleteAccount }}>
+    <AuthContext.Provider value={{ user, premiumReady, progressReady: !!user && syncedUid === user.uid, signUp, signIn, logOut, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

@@ -1,9 +1,10 @@
 /**
  * storage.js — localStorage utility replacing all Base44 entity reads/writes.
- * All user progress lives on-device. No server, no login required.
+ * Progress is kept on-device and mirrored to the player's account (cloudSync.js).
  */
 
-import { scheduleCloudSave, clearCloudSave } from '@/lib/playGames';
+import { clearCloudSave } from '@/lib/playGames';
+import { scheduleSync, markReset } from '@/lib/cloudSync';
 
 const KEYS = {
   profile: 'mc_profile',
@@ -63,7 +64,7 @@ export const storage = {
 
   saveProfile(profile) {
     this.set('profile', profile);
-    scheduleCloudSave();
+    scheduleSync();
   },
 
   /**
@@ -76,7 +77,7 @@ export const storage = {
     // Keep only the most recent MAX_SAVED_GAMES games
     if (games.length > MAX_SAVED_GAMES) games.splice(MAX_SAVED_GAMES);
     try { localStorage.setItem(KEYS.games, JSON.stringify(games)); } catch { /* storage full */ }
-    scheduleCloudSave();
+    scheduleSync();
   },
 
   /** Returns all saved games, newest first. */
@@ -112,5 +113,6 @@ export const storage = {
     ALL_APP_KEYS.forEach((k) => {
       try { localStorage.removeItem(k); } catch { /* ignore */ }
     });
+    markReset();
   },
 };

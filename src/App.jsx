@@ -38,9 +38,11 @@ function AppLoader() {
 
 // Wraps all protected routes — redirects to /welcome if not signed in
 function RequireAuth({ children }) {
-  const { user } = useAuth();
+  const { user, progressReady } = useAuth();
   if (user === undefined) return <AppLoader />;
   if (user === null) return <Navigate to="/welcome" replace />;
+  // Wait for saved progress before any screen reads it.
+  if (!progressReady) return <AppLoader />;
   return children;
 }
 

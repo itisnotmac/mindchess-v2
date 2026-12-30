@@ -27,8 +27,8 @@ export default function PrivacyPolicy() {
         <section>
           <h2 className="text-lg font-bold text-primary mb-2">2. Information We Collect</h2>
           <p className="mb-2"><strong>Account information:</strong> When you create an account we collect your email address, a display name and a password. Your password is handled by Firebase Authentication and is never visible to us. We also store your account ID and the date the account was created, in Firebase (Google).</p>
-          <p className="mb-2"><strong>Progress and gameplay data:</strong> Your rating, XP, puzzle results, completed lessons, game history and app settings are stored on your device. We do not keep a copy of this data on our servers.</p>
-          <p className="mb-2"><strong>Optional cloud backup:</strong> If you are signed in to Google Play Games, the app saves a backup copy of your progress as a Saved Game in your Google account through Google Play Games Services, so it can be restored on a new device or after reinstalling. We cannot read or access it; it is governed by Google's privacy policy.</p>
+          <p className="mb-2"><strong>Progress and gameplay data:</strong> Your rating, XP, puzzle results, completed lessons and game history are stored on your device and saved to your account in Firebase (Google), so they can be restored after reinstalling or on a new device. App settings stay on your device.</p>
+          <p className="mb-2"><strong>Google Play Games:</strong> The app includes Google Play Games Services, which may sign you in to your Play Games profile; this is governed by Google&apos;s privacy policy.</p>
           <p className="mb-2"><strong>Purchase information:</strong> The Master's Vault purchase is processed by Google Play. We use RevenueCat to verify your purchase; RevenueCat receives your account ID and your purchase status. We never see or store your payment card details.</p>
           <p className="mb-2"><strong>AI Coach and Game Analysis (premium features):</strong> When you use these features, the text of your messages or the moves of the game you are analyzing are sent, together with a sign-in token that proves you are a premium user, to our server, which forwards them to Google's Gemini API to generate a response. We do not store the content of these requests. Our server is hosted by Railway.</p>
           <p className="mb-2"><strong>Crash and diagnostic data:</strong> We use Firebase Crashlytics to receive crash reports. These include technical information such as your device model, Android version, app version and an installation identifier. Crash reports do not include your chess data.</p>
@@ -40,15 +40,15 @@ export default function PrivacyPolicy() {
             <li>To create and maintain your account and sign you in</li>
             <li>To verify and unlock the premium features you have purchased</li>
             <li>To provide AI coaching and game analysis responses</li>
-            <li>To back up your progress to your Google account, if you use Google Play Games</li>
+            <li>To save your progress to your account and restore it</li>
             <li>To find and fix crashes and improve app stability</li>
           </ul>
         </section>
         <section>
           <h2 className="text-lg font-bold text-primary mb-2">4. Third-Party Services</h2>
           <ul className="list-disc list-inside space-y-1 text-foreground/80 ml-2">
-            <li><strong>Firebase (Google):</strong> Authentication, account database and Crashlytics</li>
-            <li><strong>Google Play Games Services:</strong> Optional cloud backup of your progress</li>
+            <li><strong>Firebase (Google):</strong> Authentication, account and progress database, and Crashlytics</li>
+            <li><strong>Google Play Games Services:</strong> Play Games sign-in</li>
             <li><strong>Google Play Billing:</strong> Payment processing for the Master's Vault purchase</li>
             <li><strong>RevenueCat:</strong> Purchase management and entitlement verification</li>
             <li><strong>Google Gemini API:</strong> Generates AI coach and analysis responses</li>
@@ -60,9 +60,9 @@ export default function PrivacyPolicy() {
           <h2 className="text-lg font-bold text-primary mb-2">5. Data Retention and Deletion</h2>
           <p className="mb-2">Account data is kept while your account is active. You can delete your data at any time:</p>
           <ul className="list-disc list-inside space-y-1 text-foreground/80 ml-2">
-            <li><strong>Settings → Delete My Data</strong> erases your progress, game history and settings from your device and clears your cloud backup.</li>
-            <li><strong>Settings → Delete Account</strong> deletes your account and the account records we hold, and also erases the data on your device and your cloud backup.</li>
-            <li>Uninstalling the app removes the data on your device but does <em>not</em> delete your account or cloud backup; use the options above first.</li>
+            <li><strong>Settings → Delete My Data</strong> erases your progress, game history and settings from your device and from your account.</li>
+            <li><strong>Settings → Delete Account</strong> deletes your account and the account records we hold, and also erases your progress on your device and in your account.</li>
+            <li>Uninstalling the app removes the data on your device but does <em>not</em> delete your account or saved progress; use the options above first.</li>
             <li>Purchase records held by Google Play and RevenueCat follow their own policies. Email us to request their removal. Requests by email are handled within 30 days.</li>
           </ul>
         </section>

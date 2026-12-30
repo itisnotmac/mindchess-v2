@@ -13,6 +13,7 @@ initializeApp();
  *
  * Cleans up every Firestore document tied to that uid:
  *   - users/{uid}                        (profile doc)
+ *   - progress/{uid}                     (saved game progress)
  *   - usernames/{key}                    (username reservation)
  *   - userPurchases/{uid}/items/*        (purchase records subcollection)
  *   - gameHistory/* where user_id == uid (game records)
@@ -26,8 +27,9 @@ exports.onUserDeleted = auth.user().onDelete(async (user) => {
   const uid = user.uid;
   const batch = db.batch();
 
-  // 1. users/{uid}
+  // 1. users/{uid} and the saved progress
   batch.delete(db.doc(`users/${uid}`));
+  batch.delete(db.doc(`progress/${uid}`));
 
   // 2. usernames — find by uid field (display name may already be gone,
   //    so query instead of guessing the key)
