@@ -34,6 +34,14 @@ function calcElo(playerElo, aiElo, result) {
   return Math.round(playerElo + 32 * (score - expected));
 }
 
+// Rebuild from the move list, not the FEN: a FEN has no history, so draws by
+// repetition would never be detected and the game would never end.
+function replayGame(sanMoves) {
+  const g = createGame();
+  sanMoves.forEach((san) => g.move(san));
+  return g;
+}
+
 export default function PlayVsAI() {
   useRoomBackground('room-game-hall');
   const [phase, setPhase] = useState('setup');
@@ -93,7 +101,7 @@ export default function PlayVsAI() {
 
   const makeAIMove = async (currentFen, diff, currentMoves) => {
     setIsAIThinking(true);
-    const g = createGame(currentFen);
+    const g = replayGame(currentMoves);
     const aiMove = await getAIMoveAsync(g, diff);
     // The player may have resigned or left the game while the AI was thinking.
     if (phaseRef.current !== 'playing') { setIsAIThinking(false); return; }
@@ -151,7 +159,7 @@ export default function PlayVsAI() {
 
   const handleMove = (from, to, promotion) => {
     if (phase !== 'playing' || isAIThinking) return false;
-    const g = createGame(fen);
+    const g = replayGame(moves);
     const move = makeMove(g, from, to, promotion);
     if (!move) return false;
     const newFen = g.fen();
