@@ -3,6 +3,9 @@
  * Reports are saved to the Firestore collection `aiReports`; read them in the
  * Firebase console. Clients never touch the collection directly.
  */
+// must match the ids in src/components/ReportButton.jsx
+const REASONS = ['offensive', 'harmful', 'incorrect', 'bad_move', 'off_topic', 'other'];
+
 const cut = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '');
 
 export function createReportHandler({ verifyIdToken, saveReport }) {
@@ -18,7 +21,7 @@ export function createReportHandler({ verifyIdToken, saveReport }) {
       return res.status(401).json({ error: 'invalid_token' });
     }
 
-    const { source, reply, prompt } = req.body || {};
+    const { source, reply, prompt, reason, details } = req.body || {};
     if (!cut(reply, 1).length) return res.status(400).json({ error: 'reply_required' });
 
     try {
@@ -27,6 +30,9 @@ export function createReportHandler({ verifyIdToken, saveReport }) {
         source: source === 'analysis' ? 'analysis' : 'coach',
         reply: cut(reply, 8000),
         prompt: cut(prompt, 4000),
+        // older app builds send no reason
+        reason: REASONS.includes(reason) ? reason : 'unspecified',
+        details: cut(details, 1000),
         createdAt: new Date().toISOString(),
       });
     } catch (err) {

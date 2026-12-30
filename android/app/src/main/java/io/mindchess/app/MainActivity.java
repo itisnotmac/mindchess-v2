@@ -1,7 +1,10 @@
 package io.mindchess.app;
 
+import android.graphics.Color;
 import android.os.Bundle;
 import android.view.View;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
@@ -12,7 +15,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LocalNotifPlugin.class);
         registerPlugin(PlayGamesPlugin.class);
         super.onCreate(savedInstanceState);
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        // Draw behind the system bars on all Android versions, with light icons (the app is dark)
+        EdgeToEdge.enable(this,
+            SystemBarStyle.dark(Color.TRANSPARENT),
+            SystemBarStyle.dark(Color.TRANSPARENT));
 
         View decorView = getWindow().getDecorView();
         WindowInsetsControllerCompat controller =
