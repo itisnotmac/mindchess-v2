@@ -69,8 +69,8 @@
   body.room-dungeon      { background-image: url('/room-dungeon.jpg'); }
   body.room-observatory  { background-image: url('/room-observatory.jpg'); }
   body.room-forge        { background-image: url('/room-forge.jpg'); }
-  body.room-privacy      { background-image: url('/privacypolicypage.png'); }
-  body.room-terms        { background-image: url('/termspage.png'); }
+  body.room-privacy      { background-image: url('/PrivacyPolicyPage.png'); }
+  body.room-terms        { background-image: url('/TermsPage.png'); }
   body.room-settings     { background-image: url('/settingsPage.png'); }
 
   /* ── Theme overrides ────────────────────────────────────────────────── */

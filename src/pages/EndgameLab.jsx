@@ -1,7 +1,7 @@
 import { useRoomBackground } from '@/hooks/useRoomBackground';
 import React, { useState, useMemo } from 'react';
 import ChessBoard from '@/components/chess/ChessBoard';
-import { createGame, makeMove, isCheckmate, isCheck, isDraw, isStalemate } from '@/lib/chessEngine';
+import { createGame, makeMove } from '@/lib/chessEngine';
 import { playSound } from '@/lib/sound';
 import { ENDGAMES } from '@/lib/endgames';
 import { Target, Lightbulb } from 'lucide-react';

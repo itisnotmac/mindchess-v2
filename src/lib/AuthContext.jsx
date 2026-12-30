@@ -3,6 +3,7 @@ import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   deleteUser,
   EmailAuthProvider,
@@ -122,6 +123,10 @@ export function AuthProvider({ children }) {
     return credential.user;
   }
 
+  async function resetPassword(email) {
+    await sendPasswordResetEmail(auth, email);
+  }
+
   async function logOut() {
     await stopSync();
     setSyncedUid(null);
@@ -150,7 +155,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, premiumReady, progressReady: !!user && syncedUid === user.uid, signUp, signIn, logOut, deleteAccount }}>
+    <AuthContext.Provider value={{ user, premiumReady, progressReady: !!user && syncedUid === user.uid, signUp, signIn, resetPassword, logOut, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { validateUsername, isUsernameTaken } from '@/lib/AuthContext';
-import { Brain, Swords, BookOpen, Crown, Star, ChevronRight, ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import { Brain, Swords, Crown, Star, ChevronRight, ChevronLeft, Eye, EyeOff } from 'lucide-react';
 
 const SLIDES = [
   {
@@ -62,7 +62,8 @@ export default function Welcome() {
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const { signUp, signIn } = useAuth();
+  const [notice, setNotice] = useState('');
+  const { signUp, signIn, resetPassword } = useAuth();
   const navigate = useNavigate();
 
   const isLastSlide = step === SLIDES.length - 1;
@@ -77,9 +78,29 @@ export default function Welcome() {
     if (step > 0) setStep(s => s - 1);
   }
 
+  async function handleForgotPassword() {
+    setError('');
+    setNotice('');
+    if (!email.trim()) {
+      setError('Type your email address above, then tap "Forgot password?" again.');
+      return;
+    }
+    try {
+      await resetPassword(email.trim());
+    } catch (err) {
+      // Don't reveal whether an address has an account.
+      if (err.code !== 'auth/user-not-found') {
+        setError(friendlyError(err.code));
+        return;
+      }
+    }
+    setNotice('If that address has an account, a reset link is on its way. Check your spam folder too.');
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    setNotice('');
 
     if (isSignUp) {
       // Validate display name before hitting network
@@ -205,6 +226,20 @@ export default function Welcome() {
               </button>
             </div>
 
+            {!isSignUp && (
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className="block ml-auto text-sm text-primary hover:underline"
+              >
+                Forgot password?
+              </button>
+            )}
+
+            {notice && (
+              <p className="text-sm text-primary text-center">{notice}</p>
+            )}
+
             {error && (
               <p className="text-sm text-red-400 text-center">{error}</p>
             )}
@@ -218,6 +253,15 @@ export default function Welcome() {
             </button>
           </form>
 
+          {isSignUp && (
+            <p className="text-center text-xs text-muted-foreground mt-3">
+              By creating an account you agree to our{' '}
+              <a href="https://mindchess.study/terms" target="_blank" rel="noreferrer" className="text-primary underline">Terms</a>
+              {' '}and{' '}
+              <a href="https://mindchess.study/privacy-policy" target="_blank" rel="noreferrer" className="text-primary underline">Privacy Policy</a>.
+            </p>
+          )}
+
           <p className="text-center text-sm text-muted-foreground mt-6">
             {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
             <button
@@ -225,6 +269,7 @@ export default function Welcome() {
                 const switchingToSignIn = isSignUp;
                 setIsSignUp(v => !v);
                 setError('');
+                setNotice('');
                 setDisplayNameError('');
                 setPassword('');
                 // When switching to sign-in, restore saved email; when switching to sign-up, clear it

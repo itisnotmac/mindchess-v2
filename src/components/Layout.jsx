@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, BookOpen, Target, User, Crown, MessageSquare, Settings, Library, Microscope, GraduationCap, ChevronLeft, Menu as MenuIcon, Vault } from 'lucide-react';
+import { LayoutDashboard, User, Crown, MessageSquare, Settings, Library, Microscope, GraduationCap, ChevronLeft, Menu as MenuIcon, Vault } from 'lucide-react';
 import AIChatPanel from '@/components/AIChatPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { SettingsProvider } from '@/lib/SettingsContext';

@@ -1,11 +1,11 @@
 import { useRoomBackground } from '@/hooks/useRoomBackground';
 import React, { useState, useMemo } from 'react';
 import ChessBoard from '@/components/chess/ChessBoard';
-import { createGame, makeSanMove, getFen } from '@/lib/chessEngine';
+import { createGame, makeSanMove } from '@/lib/chessEngine';
 import { OPENINGS } from '@/lib/openings';
 import { OPENINGS_LESSON_MAP } from '@/lib/learningPath';
 import { storage } from '@/lib/storage';
-import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Play, Pause, List, CheckCircle2, Star } from 'lucide-react';
+import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Play, Pause, CheckCircle2, Star } from 'lucide-react';
 
 export default function Openings() {
   useRoomBackground('room-castle-gate');

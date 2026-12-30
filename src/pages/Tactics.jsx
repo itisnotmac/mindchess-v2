@@ -3,7 +3,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { storage } from '@/lib/storage';
 import { XP } from '@/lib/progression';
 import ChessBoard from '@/components/chess/ChessBoard';
-import { createGame, makeMove, getFen, getTurn } from '@/lib/chessEngine';
+import { createGame, makeMove, getTurn } from '@/lib/chessEngine';
 import { playSound } from '@/lib/sound';
 import { PUZZLES } from '@/lib/puzzles';
 import { Brain, Flame, CheckCircle2, XCircle, Lightbulb, SkipForward, Loader2 } from 'lucide-react';

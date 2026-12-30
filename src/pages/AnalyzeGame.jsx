@@ -1,5 +1,5 @@
 import { useRoomBackground } from '@/hooks/useRoomBackground';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { invokeAI } from '@/lib/aiClient';
 import ChessBoard from '@/components/chess/ChessBoard';
 import EvalBar from '@/components/chess/EvalBar';
