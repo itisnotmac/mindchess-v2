@@ -2,7 +2,7 @@ import { useRoomBackground } from '@/hooks/useRoomBackground';
 import React from 'react';
 import { Shield } from 'lucide-react';
 
-const EFFECTIVE_DATE = 'December 29, 2026';
+const EFFECTIVE_DATE = 'December 30, 2026';
 const CONTACT_EMAIL = 'support@reelchess.org';
 const APP_NAME = 'Mind Chess';
 const APP_ID = 'io.mindchess.app';
@@ -30,7 +30,7 @@ export default function PrivacyPolicy() {
           <p className="mb-2"><strong>Progress and gameplay data:</strong> Your rating, XP, puzzle results, completed lessons and game history are stored on your device and saved to your account in Firebase (Google), so they can be restored after reinstalling or on a new device. App settings stay on your device.</p>
           <p className="mb-2"><strong>Google Play Games:</strong> The app includes Google Play Games Services, which may sign you in to your Play Games profile; this is governed by Google&apos;s privacy policy.</p>
           <p className="mb-2"><strong>Purchase information:</strong> The Master's Vault purchase is processed by Google Play. We use RevenueCat to verify your purchase; RevenueCat receives your account ID and your purchase status. We never see or store your payment card details.</p>
-          <p className="mb-2"><strong>AI Coach and Game Analysis (premium features):</strong> When you use these features, the text of your messages or the moves of the game you are analyzing are sent, together with a sign-in token that proves you are a premium user, to our server, which forwards them to Google's Gemini API to generate a response. We do not store the content of these requests. Our server is hosted by Railway.</p>
+          <p className="mb-2"><strong>AI Coach and Game Analysis (premium features):</strong> When you use these features, the text of your messages or the moves of the game you are analyzing are sent, together with a sign-in token that proves you are a premium user, to our server, which forwards them to Google's Gemini API to generate a response. Our server does not store the content of these requests; it runs on Google Firebase. The coach currently uses Google&apos;s free Gemini service: Google may use what you send and the replies to improve its products, and human reviewers may read them. Do not include personal or sensitive information in your messages.</p>
           <p className="mb-2"><strong>Crash and diagnostic data:</strong> We use Firebase Crashlytics to receive crash reports. These include technical information such as your device model, Android version, app version and an installation identifier. Crash reports do not include your chess data.</p>
           <p className="mb-2"><strong>Notifications:</strong> Daily reminders are scheduled on your device. No data is sent to create them.</p>
         </section>
@@ -52,7 +52,6 @@ export default function PrivacyPolicy() {
             <li><strong>Google Play Billing:</strong> Payment processing for the Master's Vault purchase</li>
             <li><strong>RevenueCat:</strong> Purchase management and entitlement verification</li>
             <li><strong>Google Gemini API:</strong> Generates AI coach and analysis responses</li>
-            <li><strong>Railway:</strong> Hosts the server that relays AI requests</li>
           </ul>
           <p className="mt-2">The app does not include advertising or analytics SDKs. The {WEBSITE} website uses Google Analytics to measure visits to its pages; this applies to the website only.</p>
         </section>
@@ -72,7 +71,7 @@ export default function PrivacyPolicy() {
         </section>
         <section>
           <h2 className="text-lg font-bold text-primary mb-2">7. Children's Privacy</h2>
-          <p className="mb-2">{APP_NAME} is not directed at children under the age of 13. We do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, please contact us and we will delete it.</p>
+          <p className="mb-2">{APP_NAME} is intended for adults aged 18 and older. We do not knowingly collect personal information from anyone under 18. If you believe someone under 18 has provided us with personal information, please contact us and we will delete it.</p>
         </section>
         <section>
           <h2 className="text-lg font-bold text-primary mb-2">8. Changes to This Policy</h2>

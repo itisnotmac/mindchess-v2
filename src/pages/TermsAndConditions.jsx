@@ -1,6 +1,6 @@
 import { useRoomBackground } from '../hooks/useRoomBackground';
 
-const EFFECTIVE_DATE = 'November 20, 2025';
+const EFFECTIVE_DATE = 'December 30, 2026';
 const CONTACT_EMAIL = 'support@reelchess.org';
 const APP_NAME = 'Mind Chess';
 const APP_ID = 'io.mindchess.app';
@@ -108,10 +108,9 @@ export default function TermsAndConditions() {
 
           {/* 7 */}
           <section>
-            <h2 className="text-white font-semibold text-base mb-2">7. Children</h2>
+            <h2 className="text-white font-semibold text-base mb-2">7. Age Requirement</h2>
             <p>
-              {APP_NAME} is not directed at children under 13, and we do not knowingly collect
-              personal information from children under 13. See our{' '}
+              You must be at least 18 years old to use {APP_NAME}. See our{' '}
               <a href="/privacy" className="text-amber-300 underline">Privacy Policy</a> for
               more information.
             </p>

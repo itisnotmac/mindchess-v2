@@ -16,7 +16,20 @@ npm run dev        # starts on http://localhost:3001 with auto-restart
 The Vite dev server (`npm run dev` in the root) points to this via
 `VITE_AI_API_URL=http://localhost:3001` in `../.env.local`.
 
-## Deploy (pick one)
+## Deploy to Firebase Functions (current)
+
+```
+cd server
+npm install
+cd ..
+firebase functions:secrets:set GEMINI_API_KEY
+firebase functions:secrets:set RC_SECRET_API_KEY
+firebase deploy --only functions:ai
+```
+
+App setting: `VITE_AI_API_URL=<the function URL printed by the deploy>`.
+
+## Other hosts
 
 ### Railway (easiest — free tier available)
 1. Push this repo to GitHub (already done)

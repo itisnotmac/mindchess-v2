@@ -125,8 +125,8 @@ export default function PlayConsoleRef() {
           <div className="space-y-3">
             <div className="bg-white/5 rounded-xl p-4">
               <p className="text-white font-medium text-sm mb-2">Target age group</p>
-              <Badge color="green">Ages 13 and up</Badge>
-              <p className="text-white/40 text-xs mt-1">Or select "Everyone" — no adult content, no violence, no ads.</p>
+              <Badge color="green">18 and over</Badge>
+              <p className="text-white/40 text-xs mt-1">Required while the coach uses the free Gemini tier.</p>
             </div>
 
             <div className="bg-white/5 rounded-xl p-4">
